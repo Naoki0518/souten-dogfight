@@ -29,8 +29,8 @@ class Arch {
   geo() { const g = new THREE.BufferGeometry(), F = (n, a, k) => g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(a), k)); F('position', this.p, 3); F('normal', this.n, 3); F('iC', this.c, 3); F('uv', this.u, 2); F('iK', this.k, 1); g.setIndex(this.p.length / 3 > 65535 ? new THREE.BufferAttribute(new Uint32Array(this.i), 1) : this.i); g.computeBoundingSphere(); return g; }
 }
 // 模様：1 大きな石積み、2 れんが、3 瓦、4 窓のある壁、5 光る、6 金属の板、7 市松、8 岩肌、9 すじのある柱
-const archMat = mat({ uNt: { value: 0 } }, `attribute vec3 iC; attribute float iK; varying vec3 vW,vN,vC; varying vec2 vU; varying float vK; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=mat3(modelMatrix)*normal; vC=iC; vU=uv; vK=iK; gl_Position=projectionMatrix*viewMatrix*w; }`,
-  `varying vec3 vW,vN,vC; varying vec2 vU; varying float vK; uniform float uNt; float hh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+const archMat = mat({ uNt: { value: 0 }, uTm: G.uT }, `attribute vec3 iC; attribute float iK; varying vec3 vW,vN,vC; varying vec2 vU; varying float vK; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=mat3(modelMatrix)*normal; vC=iC; vU=uv; vK=iK; gl_Position=projectionMatrix*viewMatrix*w; }`,
+  `varying vec3 vW,vN,vC; varying vec2 vU; varying float vK; uniform float uNt,uTm; float hh(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
   float brick(vec2 u,vec2 s,float aa,out float tone){ vec2 q=u/s; float r=floor(q.y); q.x+=.5*mod(r,2.); vec2 f=abs(fract(q)-.5); tone=hh(floor(q)); return max(smoothstep(.5-.05-aa/s.x,.5,f.x),smoothstep(.5-.07-aa/s.y,.5,f.y)); }
   void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 V=cameraPosition-vW; float dist=length(V); V/=dist; float aa=dist*.0011; vec3 c=vC; float n1=texture2D(uN,vU*.006+vW.xz*.0007).r,n2=texture2D(uN,vU*.045).g; c*=.72+.34*n1+.24*n2; vec3 em=vec3(0.); float tone,fade=exp(-dist*.0011),spec=0.; int k=int(vK+.5);
     if(k==1){ float b=brick(vU,vec2(7.,3.6),aa,tone); c*=mix(1.,(.74+.5*tone)*(1.-.55*b),fade); }
@@ -42,6 +42,10 @@ const archMat = mat({ uNt: { value: 0 } }, `attribute vec3 iC; attribute float i
     else if(k==7){ vec2 q=floor(vU/9.); c=mix(vec3(.03),vec3(.95),mod(q.x+q.y,2.)); em=c*.35; }
     else if(k==8){ vec3 r=texture2D(uN,vU*.021).rgb; c*=.5+.9*r.g; N=normalize(N+vec3(r.b-.5,0.,texture2D(uN,vU*.021).a-.5)*1.1); }
     else if(k==9){ c*=.72+.4*(.5+.5*cos(vU.x*2.2)); }
+    else if(k==10){ vec3 r=reflect(-V,vec3(0.,1.,0.)); vec2 w=texture2D(uN,vW.xz*.02+uTm*.01).ba-.5; r.xz+=w*.05; c=mix(c*.5,fogCol(normalize(r))*.8+uZen*.25,.25+.7*pow(1.-max(V.y,0.),3.)); em=c*.75+uSunC*pow(max(dot(normalize(r),uSun),0.),400.)*.5; c*=.2; }
+    else if(k==11){ vec2 q=vec2(vU.x/12.+.5,vU.y/27.); vec2 f=fract(q); f.x=(f.x-.5)*12.; f.y*=27.; float hl=f.y<15.?step(abs(f.x),3.7):step(length(vec2(f.x,f.y-15.)),3.7); hl*=step(2.,f.y); float b=brick(vU,vec2(5.,2.6),aa,tone); c*=mix(1.,(.8+.35*tone)*(1.-.45*b),fade); c*=1.-.25*step(25.,f.y); c=mix(c,c*.1,hl*max(fade,.55)); em=vec3(1.,.55,.2)*hl*uNt*.35; }
+    else if(k==12){ float y=vU.y+6.*n1; c*=mix(vec3(1.),vec3(1.3,1.15,.95),step(.5,fract(y/46.)))*(.75+.4*texture2D(uN,vec2(vU.x*.004,y*.06)).r); N=normalize(N+vec3(n1-.5,n2-.5,n2-.5)*.9); }
+    else if(k==13){ spec=2.2; float fr=pow(1.-abs(dot(N,V)),2.); em=c*(.12+.5*fr)*uHor*2.+vec3(.1,.3,.45)*fr*.5; c*=.7+.5*n2; }
     float sh=csh(vW),L=max(dot(N,uSun),0.)*sh; vec3 col=c*(uSunC*L+uAmb*(.6+.4*N.y)+uSunC*uHor*.07*(1.-N.y)); if(spec>0.){ vec3 H=normalize(uSun+V); col+=uSunC*sh*spec*pow(max(dot(N,H),0.),40.)*.35+fogCol(reflect(-V,N))*spec*.10; }
     gl_FragColor=vec4(fog(col+em,vW),1.);${OUT}}`, { side: THREE.DoubleSide });
 
@@ -52,7 +56,7 @@ function makePlanet() {
     void main(){ vec3 d=normalize(uDir),T=normalize(uTilt); float r=length(vP); vec4 o=vec4(0.); vec3 sp=vec3(0.);
       if(r<1.){ float z=sqrt(1.-r*r); sp=vX*vP.x+vYv*vP.y-d*z; float la=dot(sp,T); vec3 e1=normalize(cross(T,vec3(.13,.2,1.))); vec3 e2=cross(T,e1); float lo=atan(dot(sp,e2),dot(sp,e1))/6.2832+uT*.0006; float w=texture2D(uN,vec2(lo*2.,la*.7)).r; vec3 c;
         if(uTy<.5){ float b=la*9.+(w-.5)*1.6; c=mix(uB,uA,.5+.5*sin(b*2.3)*cos(b*.9)+(texture2D(uN,vec2(lo*6.,la*9.)).g-.5)*.4); }
-        else if(uTy<1.5){ float h=texture2D(uN,vec2(lo*1.5,la*.6+.2)).r*.7+texture2D(uN,vec2(lo*6.,la*2.3)).r*.3; c=mix(vec3(.012,.05,.16),mix(vec3(.05,.13,.03),vec3(.3,.22,.1),smoothstep(.5,.66,h)),smoothstep(.49,.515,h)); float cl=smoothstep(.5,.68,texture2D(uN,vec2(lo*3.+.3,la*1.9+uT*.0004)).r*.7+texture2D(uN,vec2(lo*9.,la*6.)).r*.3); c=mix(c,vec3(.9),cl*.85); c=mix(c,vec3(.9),smoothstep(.86,.95,abs(la))); }
+        else if(uTy<1.5){ float h=texture2D(uN,vec2(lo*1.5,la*.6+.2)).r*.7+texture2D(uN,vec2(lo*6.,la*2.3)).r*.3; c=mix(vec3(.012,.05,.16),mix(vec3(.05,.13,.03),vec3(.3,.22,.1),smoothstep(.5,.66,h)),smoothstep(.49,.515,h)); float cl=smoothstep(.5,.74,texture2D(uN,vec2(lo*3.+.3,la*1.9+uT*.0004)).r*.5+texture2D(uN,vec2(lo*11.,la*8.)).r*.28+texture2D(uN,vec2(lo*31.,la*19.)).g*.22)*.9; c=mix(c,vec3(.9),cl*.85); c=mix(c,vec3(.9),smoothstep(.86,.95,abs(la))); }
         else { float h=texture2D(uN,vec2(lo*4.,la*1.7)).r; c=mix(uB,uA,smoothstep(.3,.7,h)); }
         float L=dot(sp,uSun); float lit=smoothstep(-.12,.45,L); c*=uSunC*lit*.55+.012; float rim=pow(1.-z,2.5); c+=(uTy>.5&&uTy<1.5?vec3(.2,.45,1.):uA*.35)*rim*lit*.9; o=vec4(c,smoothstep(1.,.985,r)); }
       else if(uTy>.5&&uTy<1.5){ o=vec4(vec3(.15,.4,1.)*smoothstep(-.2,.5,dot(normalize(vX*vP.x+vYv*vP.y),uSun)),smoothstep(1.12,1.,r)*.5); }
@@ -111,10 +115,10 @@ function extHeight(st, N, x, y) {
   if (st.kind === 'wall') { const r = N.ridge(x, y, 4, 6), v = N.fbm(x, y, 3, 3); return clamp((r - .12) * 820 * (.85 + v * .8) + 30, 16, 900); }
   if (st.kind === 'giza') { const d = near2(x, y, 5500, 6400), dune = 1 - Math.abs(N.fbm(x + .03 * N.fbm(x, y, 5, 2), y, 13, 2) * 2), k = sstep(1900, 3300, d), r = Math.abs(torus(x - .78 - .025 * Math.sin(y * 6.2832) - .01 * Math.sin(y * 25))) * 12000; return clamp(lerp(-16, 22 + 5 * N.fbm(x, y, 9, 3) + k * (dune * dune * 46 + Math.max(0, N.fbm(x, y, 4, 4)) * 330), sstep(110, 230, r)), -30, 420); }
   if (st.kind === 'mars') { const e = N.fbm(x, y, 5, 6), pl = 360 + 90 * e + (sstep(.1, .14, e) * .6 + sstep(.2, .24, e) * .4) * 150; let h = pl; for (const [a, b, r] of st.crat) { const d = near2(x, y, a, b) / r; if (d < 1.6) h += r * (.16 * Math.exp(-((d - 1) ** 2) * 26) - .22 * (1 - sstep(.55, 1, d))); } const d = st.dist ? st.dist[Math.floor(y * HN) * HN + Math.floor(x * HN)] : 1e4, w = d + 60 * N.fbm(x, y, 14, 4) + 14 * N.fbm(x, y, 60, 2); const wall = sstep(130, 255, w) * .55 + sstep(285, 430, w) * .45; return clamp(lerp(26 + 12 * N.fbm(x, y, 30, 3), h, wall), 14, 900); }
-  return -400; // 宇宙
+  return st.kind === 'space' ? -400 : tourHeight(st, N, x, y);
 }
 function extPrep(st) { // 谷を掘るために、コースまでの距離を調べておく
-  const c = st.race != null && COURSES[st.race]; if (st.kind === 'mars') { let s = st.seed; const r = () => (s = s * 16807 % 2147483647) / 2147483647; st.crat = Array.from({ length: 34 }, () => [r() * 12000, r() * 12000, 130 + r() * r() * 620]); }
+  const c = st.race != null && COURSES[st.race]; if (/mars|moon|ice/.test(st.kind)) { let s = st.seed; const r = () => (s = s * 16807 % 2147483647) / 2147483647; st.crat = Array.from({ length: 34 }, () => [r() * 12000, r() * 12000, 130 + r() * r() * 620]); }
   if (!c || !c.carve) return; const D = new Float32Array(HN * HN).fill(1e4), q = new THREE.CatmullRomCurve3(plan(c).map(p => new V3(p[0], 0, p[1])), true, 'centripetal'), cell = 12000 / HN, R = Math.ceil(460 / cell); for (let i = 0; i < 1000; i++) { const p = q.getPointAt(i / 1000), a = Math.round(p.x / cell), b = Math.round(p.z / cell); for (let v = -R; v <= R; v++) for (let u = -R; u <= R; u++) { const k = ((b + v) % HN + HN) % HN * HN + ((a + u) % HN + HN) % HN, d = Math.hypot((a + u) * cell - p.x, (b + v) * cell - p.z); if (d < D[k]) D[k] = d; } } st.dist = D;
 }
 
@@ -157,13 +161,15 @@ function* extBuild(st, H, top) {
   if (st.kind === 'mars') {
     const D = st.dist; let n = 0; for (let t = 0; t < 4000 && n < 9; t++) { const x = rnd() * T, z = rnd() * T, d = D ? D[Math.floor(z / cell) * HN + Math.floor(x / cell)] : 1e4, g = at(x, z); if (d < 520 || Math.abs(at(x + 120, z) - g) > 16 || Math.abs(at(x, z + 120) - g) > 16 || Math.abs(at(x - 120, z) - g) > 16) continue; n++; const A = new Arch(); for (let i = 0; i < 4; i++) { const a = i * 1.7, q = i ? 62 : 0, r = i ? 20 : 36, X = Math.cos(a) * q, Z = Math.sin(a) * q; A.lathe(X, g - 4, Z, Array.from({ length: 9 }, (_, k) => [Math.cos(k / 8 * 1.57) * r, Math.sin(k / 8 * 1.57) * r * .8 + 4]), 22, i % 2 ? '#dfe2e0' : '#bcd4de', 6); if (i) A.beam([0, g, 0], [X, g, Z], 7, 5, 3, '#c9cccb', 6); } A.lathe(-70, g - 3, 60, [[3, 0], [3, 50], [7, 54], [0, 58]], 10, '#d6d9d8', 6); A.lathe(95, g - 4, 50, [[13, 0], [9, 8], [9, 66], [6, 84], [0, 100]], 18, '#e9ebea', 6); for (const a of [0, 2.1, 4.2]) A.box(95 + Math.cos(a) * 11, g - 4, 50 + Math.sin(a) * 11, 9, 24, 2, '#c2452a', { r: -a, t: [.3, 1], ghost: 1 }); put(A, x, z); yield; }
   }
+  yield* tourBuild(st, at, put);
   if (st.kind === 'space') {
+    const fix = st.station ? stationParts(objs) : [];
     const c = COURSES[st.race], tr = c ? trackOf(st.race) : null; let s = st.seed * 99 + 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
-    for (let i = 0; i < st.rocks; i++) { let x, y, z; const q = r() ** 2.4, R = 9 + q * 95; if (i % 3 && tr) { const p = tr.at(r() * tr.L), a = r() * 6.283, d = 95 + R * 1.5 + r() * 330; x = p.p.x + p.r.x * Math.cos(a) * d; z = p.p.z + p.r.z * Math.cos(a) * d; y = p.p.y + Math.sin(a) * d; } else { x = r() * T; z = r() * T; y = 150 + r() * 1700; } if (tr && tr.near(new V3(x, y, z)).d < 85 + R * 1.45) continue; if (y < 60) continue; rocks.push([x, y, z, R, r(), r(), r(), r() * 6.28]); if (i % 200 === 0) yield; }
+    for (let i = 0; i < st.rocks; i++) { let x, y, z; const q = r() ** 2.4, R = 9 + q * 95; if (i % 3 && tr) { const p = tr.at(r() * tr.L), a = r() * 6.283, d = 95 + R * 1.5 + r() * 330; x = p.p.x + p.r.x * Math.cos(a) * d; z = p.p.z + p.r.z * Math.cos(a) * d; y = p.p.y + Math.sin(a) * d; } else { x = r() * T; z = r() * T; y = 150 + r() * 1700; } if (tr && tr.near(new V3(x, y, z)).d < 85 + R * 1.45 || fix.length && Math.hypot(x - 6000, z - 6000) < 620) continue; if (y < 60) continue; rocks.push([x, y, z, R, r(), r(), r(), r() * 6.28]); if (i % 200 === 0) yield; }
     if (tr) { for (const [f, n] of [[.115, 9], [.62, 7]]) { for (let i = 0; i < n; i++) { const q = tr.at(f * tr.L + i * 62), A = new Arch(), a = Math.atan2(-q.t.x, -q.t.z), N = 12, R = 84; for (let k = 0; k < N; k++) { const u = k / N * 6.283, w = 2 * R * Math.tan(Math.PI / N); ringPart(A, u, R, w, i === 0 || i === n - 1 ? 26 : 15, i % 2 ? '#8c949c' : '#aab2b8', k % 3 === 0); } const g = A.geo(); objs.push({ g, x: q.p.x, z: q.p.z, y: q.p.y, ry: a, rx: Math.asin(q.t.y) }); } yield; } 
       const S = new Arch(); S.lathe(0, -260, 0, [[0, 0], [26, 12], [30, 60], [18, 90], [18, 200], [46, 230], [46, 290], [18, 320], [18, 430], [30, 460], [12, 500], [0, 540]], 24, '#b6bcc2', 6, { ghost: 1 }); for (const q of [-150, 150]) { S.box(q, -150, 0, 210, 2, 74, '#24407a', { ghost: 1, under: 1, p: 2 }); S.box(q, 130, 0, 210, 2, 74, '#24407a', { ghost: 1, under: 1, p: 2 }); } for (let k = 0; k < 20; k++) { const u = k / 20 * 6.283, x = Math.cos(u) * 250, z = Math.sin(u) * 250; S.box(x, -18, z, 32, 36, 84, '#9aa3aa', { r: -u, p: 6, under: 1, ghost: 1 }); if (k % 5 === 0) S.box(x / 2 + Math.cos(u) * 20, -6, z / 2 + Math.sin(u) * 20, 200, 12, 12, '#8c949c', { r: -u, p: 6, under: 1, ghost: 1 }); } const q = tr.at(.3 * tr.L); objs.push({ g: S.geo(), x: q.p.x - q.r.x * 640, z: q.p.z - q.r.z * 640, y: q.p.y + 60, ry: 0, rx: .25 }); }
   }
-  return { objs, cols, rocks, mask };
+  return { objs, cols, rocks, mask, hard: st.station ? stationHit : null };
 }
 function ringPart(A, u, R, w, l, col, lamp) { const c = Math.cos(u), s = Math.sin(u), f = (a, b, z) => [c * b - s * a, s * b + c * a, z], W = w / 2, t = 9, q = (a, b, d, e, k, p) => A.quad(a, b, d, e, k, p); q(f(-W, R, l), f(W, R, l), f(W, R, -l), f(-W, R, -l), col, 6); const W2 = W * (R + t) / R; q(f(W2, R + t, l), f(-W2, R + t, l), f(-W2, R + t, -l), f(W2, R + t, -l), col, 6); for (const z of [l, -l]) q(f(-W, R, z), f(W, R, z), f(W2, R + t, z), f(-W2, R + t, z), col, 6); if (lamp) q(f(-W * .7, R - .6, 2), f(W * .7, R - .6, 2), f(W * .7, R - .6, -2), f(-W * .7, R - .6, -2), '#6fd0ff', 5); }
 
@@ -176,3 +182,5 @@ function trackOf(i, W) {
   let t = y.map((_, k) => { let m = 0; for (let j = -5; j <= 5; j++) m = Math.max(m, y[((k + j) % n + n) % n]); return m; }); for (let r = 0; r < 3; r++) t = t.map((_, k) => { let a = 0; for (let j = -5; j <= 5; j++) a += t[((k + j) % n + n) % n]; return a / 11; });
   const w = []; for (let k = 0; k < n; k += 4) w.push(new V3(pt[k].x, t[k], pt[k].z)); return c.tr = new Track(w);
 }
+
+const stationHit = (p, r) => { const a = p.x - 6000 - Math.round((p.x - 6000) / 12000) * 12000, b = p.z - 6000 - Math.round((p.z - 6000) / 12000) * 12000, y = p.y - 1000; if (Math.abs(a) > 330 || Math.abs(b) > 330) return false; if (a * a + b * b < (30 + r) ** 2 && Math.abs(y) < 290) return true; const d = Math.hypot(a, b); return Math.hypot(d - 260, y + .36 * b * .9) < 24 + r; };
