@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>蒼天ドッグファイト</title>
+<meta name="claude:search" content="スマホで遊ぶ3Dの戦闘機シューティングゲーム。F-2、F-15J、F-35A、零戦、震電から機体を選び、画面をなぞって飛び回り、自動連射の機銃で敵機を撃ち落とす。森、雨、霧、雪、台風など10面があり、戦車隊、空母、敵基地、編隊、ライバル機などのボスと戦う。短い間だけ加速できるアフターバーナーと、友達との1対1のネット対戦（専用ページへ移動）がある。Air combat, dogfight, flight shooter game.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:#17324f;color:#fff;overscroll-behavior:none}
+body{font:500 16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{pointer-events:none}
+.num{font-family:"Saira Condensed","Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
+#bar{position:fixed;top:0;left:0;right:0;padding:12px 14px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 1px 5px #0009}
+#score{font-size:40px;font-weight:800;line-height:1}
+#sub{white-space:pre-line;font-size:15px;font-weight:600;line-height:1.35;margin-top:4px}
+#btns{flex:none;display:flex;gap:8px;pointer-events:auto}
+button{font:700 15px/1 "Zen Kaku Gothic New",system-ui,sans-serif;color:#fff;background:#0b1e33b8;border:1px solid #ffffff52;border-radius:8px;min-height:44px;min-width:44px;padding:0 13px;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#hpbox{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:min(300px,64vw);pointer-events:none;text-shadow:0 1px 4px #000a;font-size:14px;font-weight:700}
+#hpbox div{display:flex;justify-content:space-between}
+#pow{margin:0 -12vw 2px;text-align:center;color:#ffe3a0;min-height:1.6em}
+#hpt{display:block;height:9px;background:#06121fa8;border-radius:5px;overflow:hidden;margin-top:3px}
+#hp{display:block;height:100%;width:100%;background:#fff;border-radius:5px;transform-origin:left}
+#msg{position:fixed;left:0;right:0;top:25%;text-align:center;pointer-events:none;font-weight:900;font-size:clamp(24px,6vw,40px);line-height:1.25;text-shadow:0 2px 14px #000b;opacity:0;transition:opacity .35s}
+#msg small{display:block;font-size:16px;font-weight:700}
+#bossbox{position:fixed;left:50%;top:104px;transform:translateX(-50%);width:min(420px,82vw);pointer-events:none;text-align:center;font-weight:700;font-size:15px;text-shadow:0 1px 5px #000b}
+#bosst{display:block;height:8px;margin-top:3px;background:#06121fa8;border-radius:4px;overflow:hidden}
+#bossh{display:block;height:100%;background:#ff4b3a;transform-origin:left}
+#white,#red{position:fixed;inset:0;pointer-events:none;opacity:0}
+#white{background:#eef2f6;transition:opacity .55s}
+#red{background:radial-gradient(ellipse at center,#d4122000 45%,#d41220c0 100%)}
+.panel{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(22px,6vh,56px) clamp(20px,6vw,72px);overflow:auto;background:linear-gradient(180deg,#0a1c3099 0,#0a1c3000 36%,#0a1c3000 52%,#0a1c30d9 100%)}
+.panel h1{font-weight:900;font-size:clamp(36px,10.5vw,72px);line-height:1.1;margin:0;text-shadow:0 3px 22px #0008}
+.panel p{margin:8px 0 0;max-width:34em;text-shadow:0 1px 6px #000a}
+.go{background:#d3202e;border-color:#d3202e;font-size:20px;font-weight:900;min-height:58px;padding:0 34px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+#pick{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:center;max-width:440px;margin-top:12px}
+#pick button{height:100%;min-height:84px;padding:0}
+#pick strong{font-size:26px;font-weight:900;line-height:1.2}
+#pick p{text-wrap:balance;font-size:14px;line-height:1.45;margin:2px 0 6px;min-height:2.9em}
+#pStat{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:3px 8px;align-items:center;font-size:13px}
+#pStat b{height:6px;background:#ffffff33;border-radius:3px;overflow:hidden}#pStat i{display:block;height:100%;background:#fff}
+#bAb{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:84px;width:88px;height:88px;border-radius:50%;padding:0;border:0;font-size:14px;line-height:1.25;white-space:pre-line;touch-action:none;text-shadow:0 1px 4px #000c;--g:1;background:radial-gradient(circle,#0b1e33cc 0 35px,#0000 36px),conic-gradient(#ffb13d calc(var(--g)*360deg),#ffffff30 0);-webkit-mask:radial-gradient(circle,#000 43px,#0000 44px);mask:radial-gradient(circle,#000 43px,#0000 44px)}
+#bAb.on{background:radial-gradient(circle,#c8481ae8 0 35px,#0000 36px),conic-gradient(#ffe08a calc(var(--g)*360deg),#ffffff30 0)}
+#bAb.lock{color:#ffffff80;background:radial-gradient(circle,#0b1e33cc 0 35px,#0000 36px),conic-gradient(#ff5a46 calc(var(--g)*360deg),#ffffff30 0)}
+#warn{position:fixed;left:0;right:0;top:30%;padding:16px 0;text-align:center;pointer-events:none;background:#b3101ce0;border-block:6px solid #ffd23c;animation:al .78s infinite}
+#warn b{display:block;font-size:clamp(40px,13vw,76px);line-height:1.1;font-weight:900}#warn span{display:block;font-size:20px;font-weight:900}#warn small{font-size:15px}
+@keyframes al{50%{opacity:.45}}
+#vsIn{margin-top:26px;font-weight:700}#vsNum{width:150px;height:48px;font-size:26px;font-weight:800;text-align:center;letter-spacing:.08em;color:#fff;background:#0b1e33d9;border:1px solid #ffffff80;border-radius:8px;user-select:text;-webkit-user-select:text}#vsNum::placeholder{color:#ffffffa0;font-size:18px;letter-spacing:0}
+#vsCode,#vsEnd1{font-size:clamp(64px,19vw,120px);font-weight:800;line-height:1.1;margin-top:12px}#vsCode{letter-spacing:.06em;user-select:text;-webkit-user-select:text}#vs h1{font-size:clamp(30px,8.5vw,56px)}button:disabled{opacity:.5}
+#vs,#vsend,#end,#pause{background:#0a1c30b8;justify-content:center}
+#final{font-size:clamp(68px,20vw,130px);font-weight:800;line-height:1}
+#load{height:6px;width:min(280px,70vw);background:#ffffff38;border-radius:3px;overflow:hidden;margin-top:18px}
+#load i{display:block;height:100%;width:4%;background:#fff;transition:width .2s}
+@media(max-height:480px){#vs h1,#vsend h1{font-size:28px}#vsCode,#vsEnd1{font-size:56px;margin-top:4px}#pick{max-width:520px;margin-top:6px}#pick p{text-wrap:balance;min-height:0;margin:0 0 3px;font-size:13px}#pick button{min-height:56px}#pick strong{font-size:20px}#menu h1 br{display:none}#menu h1{font-size:30px}#warn{top:26%;padding:4px 0;border-width:4px}#warn b{font-size:38px}#warn span{font-size:17px}#warn small{display:none}#msg b{font-size:30px}#bossbox{top:14px;width:36vw}.panel{padding-block:16px}.panel h1{font-size:40px}.panel p{font-size:14px;margin-top:4px}.go{min-height:48px}#hpbox{bottom:10px}#bAb{bottom:26px;right:28px}#msg{top:18%}}
+@media(prefers-reduced-motion:reduce){#white,#msg{transition:none}#warn{animation:none}}
+</style></head><body>
+<canvas id="gl"></canvas><canvas id="hud"></canvas>
+<div id="red"></div><div id="white"></div>
+<div id="bar" hidden><div><div id="score" class="num">0</div><div id="sub" class="num"></div></div>
+<div id="btns"><button id="bView" type="button">視点</button><button id="bPause" type="button">停止</button></div></div>
+<div id="hpbox" hidden><p id="pow"></p><div><span>機体</span><span id="hpn" class="num">100</span></div><span id="hpt"><span id="hp"></span></span></div>
+<button id="bAb" type="button" hidden><span id="abn"></span></button>
+<div id="bossbox" hidden><span id="bossn"></span><span id="bosst"><span id="bossh"></span></span></div>
+<div id="warn" hidden><b>警報</b><span id="warnn"></span><small>大型の敵が接近中</small></div>
+<div id="msg" role="status"></div>
+<section class="panel" id="menu"><div><h1>蒼天<br>ドッグファイト</h1><p id="best"></p></div>
+<div><p id="how">なぞった方向へ曲がり、敵が前に来ると自動で撃ちます。右下のボタンで短い間だけ加速できます。山、地面、ビルにぶつかると撃墜です。イヤホンで敵の方向が聞こえます。</p>
+<div id="pick"><button id="pPrev" type="button" aria-label="前の機体">◀</button><div><strong id="pName"></strong><p id="pNote"></p><div id="pStat"></div></div><button id="pNext" type="button" aria-label="次の機体">▶</button></div>
+<div id="load"><i id="loadi"></i></div>
+<div class="row" id="startrow" hidden><button class="go" id="bStart" type="button">出撃する</button><button id="bVs" type="button">友達と対戦</button><button id="bFrom" type="button"></button><button id="bInv" type="button"></button><button id="bSnd" type="button"></button></div></div></section>
+<section class="panel" id="pause" hidden><h1 id="pauset">一時停止中</h1><div class="row"><button class="go" id="bResume" type="button">戻る</button><button id="bQuit" type="button">やめる</button></div></section>
+<section class="panel" id="end" hidden><p id="endt">撃墜されました</p><div id="final" class="num">0</div><p id="endi"></p><div class="row"><button class="go" id="bRetry" type="button">もう一度出撃する</button><button id="bHome" type="button">機体を選び直す</button></div></section>
+<section class="panel" id="vs" hidden><h1 id="vsA">友達と対戦</h1><p id="vsB" role="status"></p>
+<div id="vsNew"><div class="row"><button class="go" id="bVsNew" type="button">部屋を作る</button><button id="bVsStage" type="button"></button></div></div>
+<form id="vsForm"><div id="vsIn"><label for="vsNum">友達の部屋に入る</label><div class="row"><input id="vsNum" class="num" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="合言葉"><button type="submit">参加する</button></div></div></form>
+<div id="vsWait" hidden><div id="vsCode" class="num"></div><div class="row"><button class="go" id="bShare" type="button">招待リンクを送る</button></div></div>
+<div class="row"><button id="bVsBack" type="button">戻る</button></div></section>
+<section class="panel" id="vsend" hidden><h1 id="vsEnd0"></h1><div id="vsEnd1" class="num"></div><p id="vsEnd2" role="status"></p><div class="row"><button class="go" id="bVsAgain" type="button">もう一度対戦する</button><button id="bVsQuit" type="button">やめる</button></div></section>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script src="world.js"></script><script src="craft.js"></script><script src="fx.js"></script><script src="boss.js"></script><script src="music.js"></script><script src="audio.js"></script><script src="battle.js"></script><script src="game.js"></script><script src="net.js"></script>
+</body></html>
