@@ -51,11 +51,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @keyframes al{50%{opacity:.45}}
 #vsIn{margin-top:26px;font-weight:700}#vsNum{width:150px;height:48px;font-size:26px;font-weight:800;text-align:center;letter-spacing:.08em;color:#fff;background:#0b1e33d9;border:1px solid #ffffff80;border-radius:8px;user-select:text;-webkit-user-select:text}#vsNum::placeholder{color:#ffffffa0;font-size:18px;letter-spacing:0}
 #vsCode,#vsEnd1{font-size:clamp(64px,19vw,120px);font-weight:800;line-height:1.1;margin-top:12px}#vsCode{letter-spacing:.06em;user-select:text;-webkit-user-select:text}#vs h1{font-size:clamp(30px,8.5vw,56px)}button:disabled{opacity:.5}
-#vs,#vsend,#end,#pause{background:#0a1c30b8;justify-content:center}
+#vs,#vsend,#end,#pause{background:#0a1c30b8;justify-content:safe center}
 #final{font-size:clamp(68px,20vw,130px);font-weight:800;line-height:1}
 #load{height:6px;width:min(280px,70vw);background:#ffffff38;border-radius:3px;overflow:hidden;margin-top:18px}
 #load i{display:block;height:100%;width:4%;background:#fff;transition:width .2s}
-@media(max-height:480px){#vs h1,#vsend h1{font-size:28px}#vsCode,#vsEnd1{font-size:56px;margin-top:4px}#pick{max-width:520px;margin-top:6px}#pick p{text-wrap:balance;min-height:0;margin:0 0 3px;font-size:13px}#pick button{min-height:56px}#pick strong{font-size:20px}#menu h1 br{display:none}#menu h1{font-size:30px}#warn{top:26%;padding:4px 0;border-width:4px}#warn b{font-size:38px}#warn span{font-size:17px}#warn small{display:none}#msg b{font-size:30px}#bossbox{top:14px;width:36vw}.panel{padding-block:16px}.panel h1{font-size:40px}.panel p{font-size:14px;margin-top:4px}.go{min-height:48px}#hpbox{bottom:10px}#bAb{bottom:26px;right:28px}#msg{top:18%}}
+@media(max-height:480px){#vs .row{margin-top:8px}#vsIn{margin-top:10px}#vs h1,#vsend h1{font-size:28px}#vsCode,#vsEnd1{font-size:56px;margin-top:4px}#pick{max-width:520px;margin-top:6px}#pick p{text-wrap:balance;min-height:0;margin:0 0 3px;font-size:13px}#pick button{min-height:56px}#pick strong{font-size:20px}#menu h1 br{display:none}#menu h1{font-size:30px}#warn{top:26%;padding:4px 0;border-width:4px}#warn b{font-size:38px}#warn span{font-size:17px}#warn small{display:none}#msg b{font-size:30px}#bossbox{top:14px;width:36vw}.panel{padding-block:16px}.panel h1{font-size:40px}.panel p{font-size:14px;margin-top:4px}.go{min-height:48px}#hpbox{bottom:10px}#bAb{bottom:26px;right:28px}#msg{top:18%}}
 @media(prefers-reduced-motion:reduce){#white,#msg{transition:none}#warn{animation:none}}
 </style></head><body>
 <canvas id="gl"></canvas><canvas id="hud"></canvas>
