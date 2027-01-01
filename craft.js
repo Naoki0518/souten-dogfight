@@ -42,8 +42,16 @@ const PLANES = [
   { id: 'f35', name: 'F-35A', note: 'ステルス機。数秒ごとに追尾ミサイルを自動で撃つ', hp: 90, turn: 1.0, dmg: 0.95, spd: 1.03, tip: [5.1, 2.6], auto: 1 },
   { id: 'zero', name: '零戦', note: 'とても小回りが利くが、機体は弱い', hp: 75, turn: 1.4, dmg: 1, spd: 0.86, tip: [6.2, -0.6], prop: 1 },
   { id: 'shinden', name: '震電', note: '翼が前後逆の局地戦闘機。30ミリ砲の威力が高い', hp: 85, turn: 1.12, dmg: 1.55, spd: 0.93, tip: [5.5, 3], prop: 1 },
+  { id: 'f22', name: 'F-22', note: 'アメリカのステルス機。速くて曲がりも鋭いが、機体は軽い', hp: 82, turn: 1.13, dmg: 1, spd: 1.12, tip: [5.5, 2.6] },
+  { id: 'f14', name: 'F-14', note: 'アメリカの艦上戦闘機。加速で翼をたたみ、追尾ミサイルを自動で撃つ', hp: 110, turn: 0.92, dmg: 0.95, spd: 1.06, tip: [7.3, 1.6], auto: 1 },
+  { id: 'su57', name: 'Su-57', note: 'ロシアのステルス機。大柄で頑丈、曲がりもよい', hp: 106, turn: 1.07, dmg: 0.95, spd: 1.05, tip: [5.9, 2.9] },
+  { id: 'typhoon', name: 'タイフーン', note: 'ヨーロッパ共同開発。三角の翼と前の小さな翼で小回りが利く', hp: 88, turn: 1.2, dmg: 1, spd: 1.04, tip: [5.2, 3.9] },
+  { id: 'j20', name: 'J-20', note: '中国の大型ステルス機。直線が速く、火力も高い', hp: 100, turn: 0.95, dmg: 1.18, spd: 1.1, tip: [5.5, 4.1] },
+  { id: 'spit', name: 'スピットファイア', note: 'イギリスの名機。だ円の翼で軽やかに曲がる', hp: 80, turn: 1.32, dmg: 1.12, spd: 0.89, tip: [6, -0.4], prop: 1 },
 ];
 function hinomaru(g, p, s, x, z, r, ring) { for (const m of [-x, x]) { if (ring) { g.fillStyle = '#e9e6dc'; g.beginPath(); g.arc(p(m), p(z), (r + .1) * s, 0, 7); g.fill(); } g.fillStyle = '#c4162a'; g.beginPath(); g.arc(p(m), p(z), r * s, 0, 7); g.fill(); } }
+const roundel = (g, p, s, x, z, r, cs) => { for (const m of [-x, x]) cs.forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(p(m), p(z), r * s * (1 - i / cs.length), 0, 7); g.fill(); }); };
+const starOn = (g, p, s, x, z, r, c, disc, bar) => { for (const m of [-x, x]) { const X = p(m), Y = p(z), q = r * s; if (bar) { g.fillStyle = bar; g.fillRect(X - q * 1.9, Y - q * .28, q * 3.8, q * .56); } if (disc) { g.fillStyle = disc; g.beginPath(); g.arc(X, Y, q, 0, 7); g.fill(); } g.fillStyle = c; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * .6283 - 1.571, k = (i % 2 ? .38 : .96) * q; g.lineTo(X + Math.cos(a) * k, Y + Math.sin(a) * k); } g.fill(); } };
 const paintHi = (a, b, l, fn) => { const w = (...q) => fn(...q); w.hi = 1; return paint(a, b, l, w); };
 function hullOf(id, rival) {
   const h = new Hull(); let skin, fl = [], prop = null;
@@ -83,13 +91,60 @@ function hullOf(id, rival) {
       .wing('skin', [.3, 0, -5.1, 1.1, .08], [2.1, 0, -4.7, .7, .03]).wing('skin', [.55, -.15, .2, 4, .22], [5.5, -.05, 3.2, 1.4, .06]).wing('skin', [2.9, -1, 2.3, 1.9, .07], [2.92, 1.6, 3.4, 1.1, .04]);
     for (const [x, y] of [[-.16, .2], [.16, .2], [-.16, -.12], [.16, -.12]]) h.loft('dark', [[-6.2, y, .04, .04], [-5.2, y, .04, .04]], x, 8); for (const m of [-1, 1]) h.loft('hole', [[-.4, .1, .01, .01], [-.5, .1, .12, .34, 3]], m * .72); prop = [5.05, 1.8, 6];
   }
-  return { h, skin, fl, prop };
+  if (id === 'f22') {
+    skin = paintHi('#808a92', '#68727b', '#1a202766', (g, p, s) => { g.fillStyle = '#59626a'; g.fillRect(0, 0, 1024, p(-6.5)); g.globalAlpha = .8; starOn(g, p, s, 3.6, 2, .55, '#c9d0d5', '#4a535b', '#5a636b'); g.globalAlpha = 1; });
+    h.loft('skin', [[-8, -.08, .02, .02], [-7.6, -.07, .2, .13], [-6.6, -.02, .45, .33, 1.8], [-5.2, .02, .68, .5, 1.9], [-3.6, .02, .95, .6, 2.2], [-2.2, 0, 1.45, .6, 2.8], [1, 0, 1.62, .58, 3.2], [4, .02, 1.5, .5, 3.4], [6.2, .04, 1.2, .36, 3.6]])
+      .loft('skin', [[-2.6, .45, .4, .35], [-.8, .5, .6, .3], [2, .42, .6, .22], [5, .3, .3, .12]]).loft('glass', [[-5.9, .32, .03, .03], [-5.4, .42, .3, .26], [-4.5, .54, .45, .5], [-3.6, .58, .46, .56], [-2.5, .55, .38, .4], [-1.8, .5, .2, .2]]);
+    for (const m of [-1, 1]) { h.loft('hole', [[-3.1, -.12, .01, .01], [-3.3, -.12, .33, .44, 5]], m * 1.28).loft('skin', [[-3.45, -.12, .4, .5, 5], [-1.5, -.1, .46, .52, 5], [.5, -.05, .4, .4, 4]], m * 1.22).loft('metal', [[5.9, .04, .5, .38, 5], [7.3, .04, .46, .2, 6], [7.3, .04, .42, .16, 6], [6.4, .04, .42, .3, 5]], m * .62); fl.push([m * .62, .04, 6.9, .36, 6.4]); }
+    h.wing('skin', [1.3, .02, -2.3, 6.6, .18], [5.5, -.02, 2.5, 1.5, .04]).wing('skin', [1.2, .02, 4.6, 3.3, .1], [3.9, 0, 6.4, 1.3, .04]).wing('skin', [1.3, .3, 3, 3.5, .12], [2.5, 2.85, 5, 1.6, .04]);
+  }
+  let swing = null;
+  if (id === 'f14') {
+    skin = paintHi('#98a1a7', '#87919a', '#26303a66', (g, p, s) => { g.fillStyle = '#4a5055'; g.fillRect(0, 0, 1024, p(-6.9)); starOn(g, p, s, 4.4, .9, .6, '#eef1f3', '#2b3c5e', '#eef1f3'); g.fillStyle = '#2a2f38'; g.fillRect(p(.3), 0, 0, 0); });
+    h.loft('skin', [[-8.6, -.08, .02, .02], [-8.1, -.07, .18, .16], [-7.1, -.02, .4, .38], [-5.8, .05, .56, .58], [-4, .08, .64, .68], [-2.4, .06, .75, .6, 2.4], [-.5, .1, .9, .42, 3], [3, .1, .85, .26, 3.4], [6.6, .08, .6, .1, 3]])
+      .loft('glass', [[-6.9, .4, .03, .03], [-6.4, .52, .28, .26], [-5.4, .64, .42, .5], [-4.2, .7, .44, .56], [-3, .66, .42, .46], [-2, .54, .26, .22]]);
+    for (const m of [-1, 1]) { h.loft('skin', [[-3.4, -.16, .42, .58, 5], [-1.5, -.18, .5, .6, 4], [1.5, -.14, .58, .56, 3], [4.5, -.06, .58, .56], [6.2, -.04, .56, .56]], m * 1.55, 20).loft('hole', [[-3.36, -.16, .01, .01], [-3.43, -.16, .35, .5, 5]], m * 1.55).loft('metal', [[6.1, -.04, .57, .57], [7.3, -.04, .46, .46], [7.3, -.04, .41, .41], [6.6, -.04, .44, .44]], m * 1.55, 24); fl.push([m * 1.55, -.04, 6.9, .4, 6]); }
+    h.wing('skin', [.7, .14, -4.1, 7.8, .14], [2.35, .16, -1.3, 4.6, .16]).wing('skin', [1.9, -.02, 4.5, 2.9, .1], [4.5, -.1, 6.5, 1.3, .04]).wing('skin', [1.55, .4, 3.2, 3.3, .11], [1.72, 3.05, 5.2, 1.4, .04]).wing('skin', [1.7, -.5, 4.6, 1.5, .05], [1.85, -1.2, 5.2, .8, .03]);
+    swing = [2, .16, .2]; h.sw = new Hull().wing('skin', [0, 0, -1.3, 2.9, .13], [5.3, -.04, .9, 1.15, .04], false);
+  }
+  if (id === 'su57') {
+    skin = paintHi('#9aabb8', '#54687a', '#1d2a3855', (g, p, s) => { g.fillStyle = '#3c4b59'; for (let k = 0; k < 15; k++) { const x = (k * 311) % 1024, y = (k * 197) % 1024; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 110, y + 34); g.lineTo(x + 74, y + 120); g.lineTo(x - 30, y + 88); g.fill(); } g.fillStyle = '#c5ced5'; g.fillRect(0, 0, 1024, p(-7.1)); starOn(g, p, s, 4, 3, .58, '#c41f2c', '#e9ecee'); });
+    h.loft('skin', [[-8.2, -.05, .02, .02], [-7.7, -.04, .2, .15], [-6.5, .02, .46, .38], [-5, .08, .66, .54], [-3.4, .1, .78, .58, 2.3], [-1.5, .06, 1.1, .46, 2.8], [2, .04, 1.1, .36, 3], [5.5, .06, .55, .28], [8, .1, .16, .14]])
+      .loft('glass', [[-6.1, .36, .03, .03], [-5.6, .46, .29, .26], [-4.7, .6, .44, .5], [-3.8, .66, .45, .54], [-2.7, .6, .36, .38], [-1.9, .5, .2, .16]]);
+    for (const m of [-1, 1]) { h.loft('skin', [[-3, -.3, .44, .42, 5], [-1, -.28, .54, .5, 4], [2, -.18, .6, .52, 3], [5, -.04, .58, .54], [6.3, 0, .54, .54]], m * 1.5, 20).loft('hole', [[-2.96, -.3, .01, .01], [-3.04, -.3, .37, .35, 5]], m * 1.5).loft('metal', [[6.2, 0, .55, .55], [7.3, .02, .46, .46], [7.3, .02, .41, .41], [6.6, .02, .44, .44]], m * 1.5, 24); fl.push([m * 1.5, .02, 6.9, .4, 6.4]); }
+    h.wing('skin', [.6, .06, -4.2, 3.6, .07], [2, .06, -1.7, 1.6, .07]).wing('skin', [1, .06, -2.3, 7.7, .2], [5.9, -.02, 2.9, 1.5, .04]).wing('skin', [1.9, .02, 4.8, 2.9, .1], [4.1, 0, 6.6, 1.3, .04]).wing('skin', [1.85, .35, 4, 2.3, .1], [2.75, 2.35, 5.5, 1.2, .04]);
+  }
+  if (id === 'typhoon') {
+    skin = paintHi('#9aa5ac', '#8b969e', '#26303a66', (g, p, s) => { g.fillStyle = '#737e87'; g.fillRect(0, 0, 1024, p(-6.3)); roundel(g, p, s, 3.2, 2.9, .6, ['#2d4775', '#d8dde0', '#b33440']); });
+    h.loft('skin', [[-7.9, -.05, .02, .02], [-7.5, -.04, .15, .14], [-6.6, 0, .34, .32], [-5.3, .05, .5, .5], [-3.8, .08, .6, .62], [-2, .06, .78, .68, 2.4], [1, .04, .98, .7, 2.8], [4, .04, .98, .62, 2.8], [6, .04, .9, .52, 2.6]])
+      .loft('skin', [[-3.2, -.78, .72, .34, 5], [-2.2, -.78, .76, .38, 4], [0, -.62, .76, .4, 3.4], [2.5, -.4, .6, .3, 3]]).loft('hole', [[-3.17, -.78, .01, .01], [-3.24, -.78, .64, .27, 5]]).loft('skin', [[-3.26, -.78, .04, .33, 3], [-2.9, -.78, .04, .33, 3]])
+      .loft('skin', [[-2, .6, .32, .36], [0, .62, .34, .34], [3, .5, .28, .28], [5.6, .4, .16, .16]]).loft('glass', [[-5.8, .34, .03, .03], [-5.3, .44, .25, .23], [-4.4, .56, .38, .45], [-3.5, .62, .4, .54], [-2.6, .62, .37, .48], [-1.9, .58, .3, .36]]);
+    for (const m of [-1, 1]) { h.loft('metal', [[5.9, .04, .46, .48], [7.2, .04, .38, .38], [7.2, .04, .34, .34], [6.3, .04, .36, .38]], m * .47, 22); fl.push([m * .47, .04, 6.8, .33, 5.8]); h.loft('white', [[3.3, -.02, .01, .01], [3.7, -.02, .1, .1], [5.6, -.02, .1, .1], [5.8, -.02, .02, .02]], m * 5.25, 8); }
+    h.wing('skin', [.7, -.08, -1.7, 7.6, .16], [5.2, -.02, 3.9, 1.5, .04]).wing('skin', [.5, .18, -5.3, 1.5, .07], [2.2, 0, -3.9, .6, .03]).wing('skin', [0, .6, 1.9, 4.4, .12], [0, 3.35, 5.3, 1.5, .04], false);
+  }
+  if (id === 'j20') {
+    skin = paintHi('#4e565a', '#434b4f', '#14191d66', (g, p, s) => { g.fillStyle = '#3a4145'; g.fillRect(0, 0, 1024, p(-6.9)); starOn(g, p, s, 3.5, 3.5, .55, '#d9443a', null, null); });
+    h.loft('skin', [[-8.6, -.06, .02, .02], [-8.1, -.05, .22, .15], [-6.9, 0, .48, .38, 1.9], [-5.3, .03, .7, .54, 2], [-3.6, .03, .95, .6, 2.3], [-1.8, 0, 1.45, .62, 2.9], [2, 0, 1.55, .6, 3.2], [5, .02, 1.3, .5, 3], [6.5, .04, 1.05, .46, 2.8]])
+      .loft('skin', [[-2.8, .46, .4, .35], [-.8, .52, .55, .3], [3, .42, .5, .22], [5.8, .34, .22, .12]]).loft('glass', [[-6.4, .32, .03, .03], [-5.9, .42, .3, .25], [-5, .55, .45, .5], [-4, .6, .46, .56], [-2.9, .56, .4, .42], [-2, .5, .22, .2]]);
+    for (const m of [-1, 1]) { h.loft('skin', [[-3.9, -.1, .36, .5, 4], [-2, -.08, .44, .54, 4], [0, -.05, .38, .44, 4]], m * 1.2).loft('hole', [[-3.6, -.1, .01, .01], [-3.95, -.1, .3, .42, 4]], m * 1.24).loft('metal', [[6.4, .04, .5, .48], [7.5, .04, .42, .42], [7.5, .04, .37, .37], [6.8, .04, .4, .4]], m * .58, 22); fl.push([m * .58, .04, 7.1, .36, 6.2]); }
+    h.wing('skin', [1.2, .1, -4.3, 2, .08], [3.5, .32, -2.5, .9, .03]).wing('skin', [1.2, .02, -1.2, 7.2, .18], [5.5, -.02, 4.1, 1.4, .04]).wing('skin', [1.05, .3, 4.3, 2.4, .1], [1.95, 2.3, 5.8, 1.2, .04]).wing('skin', [1, -.35, 4.9, 1.6, .06], [1.5, -1.25, 5.7, .9, .03]);
+  }
+  if (id === 'spit') {
+    skin = paintHi('#4d5636', '#6f5a3c', '#1a1f1566', (g, p, s) => { roundel(g, p, s, 4.1, -.5, .85, ['#22345e', '#22345e', '#b0303a']); });
+    h.loft('skin', [[-5.2, -.05, .3, .32], [-4.5, -.02, .42, .5], [-3, .02, .5, .64, 2.3], [-1.5, .02, .54, .74, 2.2], [.5, .03, .5, .74], [2.6, .08, .34, .52], [5, .16, .16, .28], [6.1, .2, .03, .08]]).loft('metal', [[-6, -.05, .02, .02], [-5.75, -.05, .17, .17], [-5.2, -.05, .29, .31]])
+      .loft('glass', [[-1.7, .66, .16, .05], [-1.25, .78, .3, .32], [-.4, .84, .33, .38], [.3, .8, .3, .32], [1.1, .66, .14, .1]]).loft('skin', [[.2, .68, .28, .3], [1.6, .55, .2, .24], [3, .4, .1, .12]])
+      .wing('skin', [.4, -.42, -2.3, 3, .19], [2.6, -.26, -2.25, 2.85, .15]).wing('skin', [2.6, -.26, -2.25, 2.85, .15], [4.4, -.1, -2, 2.3, .1]).wing('skin', [4.4, -.1, -2, 2.3, .1], [5.5, 0, -1.6, 1.5, .06]).wing('skin', [5.5, 0, -1.6, 1.5, .06], [6.05, .05, -1, .45, .02])
+      .wing('skin', [.1, .24, 3.9, 1.7, .08], [1.7, .24, 4.1, 1.3, .05]).wing('skin', [1.7, .24, 4.1, 1.3, .05], [2.3, .24, 4.6, .5, .02]).wing('skin', [0, .3, 3.9, 1.9, .08], [0, 1.45, 4.5, 1.25, .05], false).wing('skin', [0, 1.45, 4.5, 1.25, .05], [0, 1.9, 5, .5, .02], false);
+    for (const m of [-1, 1]) { h.loft('dark', [[-3.1, -.28, .05, .05], [-2.1, -.28, .05, .05]], m * 2, 8).loft('skin', [[-.9, -.52, .01, .01], [-.8, -.52, .3, .16, 5], [.6, -.45, .26, .1, 4]], m * 1.8); for (let i = 0; i < 6; i++) h.loft('metal', [[-4.5 + i * .3, .2, .05, .05], [-4.3 + i * .3, .2, .06, .05]], m * (.47 + i * .012), 8); } prop = [-5.45, 1.75, 4];
+  }
+  return { h, skin, fl, prop, swing };
 }
 let roughT = null; function roughTex() { if (roughT) return roughT; const n = 512, c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.fillStyle = '#8f8f8f'; g.fillRect(0, 0, n, n); for (let k = 0; k < 900; k++) { const v = 100 + rnd() * 90 | 0; g.fillStyle = `rgba(${v},${v},${v},.22)`; g.fillRect(rnd() * n, rnd() * n, 3 + rnd() * 34, 3 + rnd() * 60); } roughT = new THREE.CanvasTexture(c); roughT.wrapS = roughT.wrapT = THREE.RepeatWrapping; roughT.flipY = false; return roughT; }
 function makePlayer(k = 0, rival) {
-  const { h, skin, fl, prop } = hullOf(PLANES[k].id, rival);
+  const { h, skin, fl, prop, swing } = hullOf(PLANES[k].id, rival);
   const mats = { skin: std({ map: skin, metalness: 0.28, roughness: 0.82, roughnessMap: roughTex(), bumpMap: skin, bumpScale: .012, envMapIntensity: 1.15 }), dark: std({ color: '#1b1f25', roughness: 0.6 }), metal: std({ color: '#6d6a68', metalness: 0.95, roughness: 0.35 }), glass: std({ color: '#1a1408', metalness: 0.9, roughness: 0.05, envMapIntensity: 1.6 }), white: std({ color: '#cfd5da', roughness: 0.4 }), hole: new THREE.MeshBasicMaterial({ color: '#050607' }) };
-  gear(h, PLANES[k].id); const g = h.mesh(mats); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = !rival; } }); const flames = fl.map(([x, y, z, r, l]) => { const f = flame(r, l); f.position.set(x, y, z); g.add(f); return f; }); let spin = null;
+  gear(h, PLANES[k].id); const g = h.mesh(mats); g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = !rival; } }); let sw = null; if (swing) { sw = []; for (const m of [1, -1]) { const q = new THREE.Group(), w = h.sw.mesh(mats); w.scale.x = m; w.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = !rival; if (m < 0) { o.material = o.material.clone(); o.material.side = THREE.DoubleSide; } } }); q.add(w); q.position.set(m * swing[0], swing[1], swing[2]); q.sg = -m; g.add(q); sw.push(q); } }
+  const flames = fl.map(([x, y, z, r, l]) => { const f = flame(r, l); f.position.set(x, y, z); g.add(f); return f; }); let spin = null;
   if (prop) { spin = new THREE.Group(); spin.position.z = prop[0]; const bm = std({ color: '#2b2622', roughness: .5 }); for (let i = 0; i < prop[2]; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(.2, prop[1], .04), bm), a = new THREE.Group(); b.position.y = prop[1] / 2; b.rotation.y = .5; a.rotation.z = i / prop[2] * 6.283; a.add(b); spin.add(a); } const d = new THREE.Mesh(new THREE.CircleGeometry(prop[1], 40), new THREE.MeshBasicMaterial({ color: '#c8c2b4', transparent: true, opacity: .13, side: THREE.DoubleSide, depthWrite: false })); spin.add(d); spin.disc = d; g.add(spin); }
   // コックピット視点の内装
   const ck = new Hull(); const cm = { a: std({ color: '#15181c', roughness: 0.85, envMapIntensity: 0.35 }), b: std({ color: '#2a2f35', roughness: 0.6, envMapIntensity: 0.4 }) };
@@ -100,7 +155,7 @@ function makePlayer(k = 0, rival) {
     for (let i = 0; i < 3; i++) { const y = 118 + i * 66; c.fillStyle = '#0a0c0e'; c.beginPath(); c.arc(256, y, 28, 0, 7); c.fill(); c.strokeStyle = '#c9d2d8'; c.lineWidth = 2; c.stroke(); for (let a = 0; a < 10; a++) { const t = a * .63; c.beginPath(); c.moveTo(256 + Math.cos(t) * 21, y + Math.sin(t) * 21); c.lineTo(256 + Math.cos(t) * 26, y + Math.sin(t) * 26); c.stroke(); } c.strokeStyle = '#ffb060'; c.beginPath(); c.moveTo(256, y); c.lineTo(256 + Math.cos(i * 2 + 4) * 20, y + Math.sin(i * 2 + 4) * 20); c.stroke(); } }
   const pt = new THREE.CanvasTexture(pc); pt.encoding = THREE.sRGBEncoding; const panel = new THREE.Mesh(new THREE.PlaneGeometry(1.12, .84), new THREE.MeshBasicMaterial({ map: pt, fog: false })); panel.position.set(0, -.74, -.86); panel.rotation.x = -.2; cg.add(panel);
   const gl = new THREE.Mesh(new THREE.PlaneGeometry(.34, .3), new THREE.MeshBasicMaterial({ color: '#7fe0b0', transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide })); gl.position.set(0, -.1, -.98); gl.rotation.x = -.35; cg.add(gl);
-  const root = new THREE.Group(); root.add(g, cg); cg.position.set(0, 1.02, -3.55); cg.visible = false; root.rotation.order = 'YXZ'; return { root, body: g, cockpit: cg, flames, spin, info: PLANES[k] };
+  const root = new THREE.Group(); root.add(g, cg); cg.position.set(0, 1.02, -3.55); cg.visible = false; root.rotation.order = 'YXZ'; return { root, body: g, cockpit: cg, flames, spin, swing: sw, info: PLANES[k] };
 }
 // 翼の下のミサイル、レール、風防の枠、アンテナなど、形を細かくする部品
 function gear(h, id) {
@@ -109,6 +164,9 @@ function gear(h, id) {
     if (id === 'f2') { for (const m of [-1, 1]) { pylon(m * 2.5, 0, -.42, .5, 1.9); aam(m * 2.5, -.55, -.4, .11, 3.3); pylon(m * 3.9, 0, -.36, 1.2, 1.3); aam(m * 3.9, -.46, .2, .08, 2.7); } h.loft('dark', [[-3.52, .56, .435, .535], [-3.44, .565, .44, .54]]).loft('dark', [[-8.9, -.12, .015, .015], [-7.9, -.12, .03, .03]], 0, 6); for (let i = 0; i < 9; i++) h.loft('dark', [[7.35 + i * .07, .08, .628 - i * .014, .628 - i * .014], [7.37 + i * .07, .08, .628 - i * .014, .628 - i * .014]], 0, 26); }
   if (id === 'f15') { for (const m of [-1, 1]) { pylon(m * 3, .1, -.5, .2, 2.1); for (const s of [-1, 1]) aam(m * 3 + s * .3, -.38, 0, .08, 2.7); for (const z of [-2.2, 1.6]) aam(m * 1.78, -.6, z, .11, 3.2); } h.loft('dark', [[-3.84, .7, .47, .6], [-3.76, .7, .47, .6]]); }
   if (id === 'f35') { for (const m of [-1, 1]) { pylon(m * 3.5, 0, -.3, .7, 1.2); aam(m * 3.5, -.38, -.2, .08, 2.6); } for (let i = 0; i < 6; i++) h.loft('dark', [[6.5 + i * .14, .05, .65 - i * .022, .63 - i * .02], [6.53 + i * .14, .05, .65 - i * .022, .63 - i * .02]], 0, 26); }
+  if (id === 'f14') { for (const m of [-1, 1]) { aam(m * 2.55, -.55, -2.2, .1, 3.3); aam(m * .45, -.55, -1.6, .15, 3.9); aam(m * .45, -.55, 2.4, .15, 3.6); } for (const z of [-5.7, -4.1]) h.loft('dark', [[z, .68, .45, .55], [z + .07, .68, .45, .55]]); }
+  if (id === 'typhoon') { for (const m of [-1, 1]) { pylon(m * 2.1, -.1, -.5, 1.3, 2); aam(m * 2.1, -.62, .6, .11, 3.2); pylon(m * 3.6, -.05, -.4, 2.8, 1.3); aam(m * 3.6, -.5, 1.9, .08, 2.7); } h.loft('dark', [[-3.5, .62, .415, .555], [-3.43, .62, .415, .555]]); }
+  if (id === 'spit') { h.loft('dark', [[1.3, .8, .02, .02], [1.35, 1.35, .012, .012]], 0, 6); for (const z of [-1.1, -.1]) h.loft('dark', [[z - .02, .82, .325, .375], [z + .02, .82, .325, .375]], 0, 18); }
   if (id === 'zero') { h.loft('dark', [[1.05, 1.1, .02, .02], [1.1, 1.6, .012, .012]], 0, 6).loft('skin', [[-2.6, -1.05, .03, .03], [-2.1, -1.06, .3, .28], [-.8, -1.04, .36, .34], [.7, -1, .2, .2], [1.3, -.96, .02, .02]], 0, 16); for (const z of [-1.5, -1, -.5, 0, .5, 1]) h.loft('dark', [[z - .02, .84, .355 - Math.abs(z) * .02, .385 - Math.max(0, z) * .09], [z + .02, .84, .355 - Math.abs(z) * .02, .385 - Math.max(0, z) * .09]], 0, 18); for (let i = 0; i < 7; i++) { const a = -2.6 + i * .87; h.loft('metal', [[-3.3, Math.sin(a) * .74, .05, .05], [-2.9, Math.sin(a) * .78, .06, .06]], Math.cos(a) * .72, 8); } }
   if (id === 'shinden') { for (const z of [-2.1, -1.6, -1.1, -.6]) h.loft('dark', [[z - .02, .75, .345, .385], [z + .02, .75, .345, .385]], 0, 18); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.28; h.loft('metal', [[3.6, .05 + Math.sin(a) * .72, .06, .06], [4.1, .05 + Math.sin(a) * .68, .06, .06]], Math.cos(a) * .66, 8); } }
 }

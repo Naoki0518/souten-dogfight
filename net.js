@@ -22,8 +22,10 @@ function netPeer(code, host, on) {
 
 // ---- ロビー ----
 const vsText = (a, b = '') => { $('vsA').textContent = a; $('vsB').textContent = b; };
-function vsOpen() { if (!NET_OK) { window.open(NET_HOME, '_blank', 'noopener'); return; } Snd.on(); $('menu').hidden = true; $('vs').hidden = false; vsLobby('idle'); if (invited) vsJoin(invited); }
-function vsLobby(m) { $('vsNew').hidden = $('vsIn').hidden = m !== 'idle'; $('vsWait').hidden = m !== 'wait'; if (m === 'idle') vsText('友達と対戦', '1対1で、先に3回撃ち落とした人の勝ちです。山や海に落ちても1回と数えます。'); $('bVsStage').textContent = `舞台：${STAGES[vStage].name}`; }
+// 機体選びの欄を、いま開いている画面へ移す
+const pickTo = id => { const e = $('pick'); id ? $(id).append(e) : $('load').before(e); };
+function vsOpen() { if (!NET_OK) { window.open(NET_HOME, '_blank', 'noopener'); return; } Snd.on(); $('menu').hidden = true; $('vs').hidden = false; pickTo('vsPick'); vsLobby('idle'); if (invited) { $('vsNum').value = invited; vsText('対戦に参加', '使う機体を選んで「参加する」を押してください。'); $('vsNew').hidden = true; } }
+function vsLobby(m) { $('vsNew').hidden = $('vsIn').hidden = m !== 'idle'; $('vsWait').hidden = m !== 'wait'; if (m === 'idle') vsText('友達と対戦', '使う機体を選んでください。1対1で、先に3回撃ち落とした人の勝ちです。山や海に落ちても1回と数えます。'); $('bVsStage').textContent = `舞台：${STAGES[vStage].name}`; }
 function vsBegin(code, host) {
   vsEnd(); const v = VS = { code, host, ph: 'wait', deaths: 0, D: 0, M: 0, seq: 0, tt: 0, op: null, got: 0, safe: 0, lock: 0, mcd: 6, rtt: 80 };
   const on = { ready() { if (VS !== v) return; if (host) { $('vsCode').textContent = code; vsLobby('wait'); vsText('相手を待っています', 'このリンクか合言葉を友達に送ってください。つながると、すぐに始まります。'); } else v.to = setTimeout(() => { if (VS === v && v.ph === 'wait') vsFail('つながりませんでした。合言葉を確かめるか、片方がWi-Fiかモバイル通信に切り替えて、もう一度試してください。'); }, 20000); },
@@ -36,7 +38,7 @@ function vsHost() { vsText('部屋を作っています'); $('vsNew').hidden = $
 function vsJoin(code) { if (!/^\d{5}$/.test(code)) { vsText('友達と対戦', '合言葉は5けたの数字です。'); return; } $('vsNew').hidden = $('vsIn').hidden = true; vsText('相手につないでいます', `合言葉 ${code}`); vsBegin(code, false); }
 function vsFail(t) { vsEnd(); invited = ''; vsLobby('idle'); vsText('友達と対戦', t); }
 function vsEnd() { if (VS) { clearTimeout(VS.to); try { VS.tx.end(); } catch (e) {} if (VS.op) { scene.remove(VS.op.m); foes = foes.filter(f => f !== VS.op); } VS = null; } }
-function vsQuit() { vsEnd(); $('vs').hidden = $('vsend').hidden = $('pause').hidden = true; toMenu(); }
+function vsQuit() { vsEnd(); pickTo(); $('vs').hidden = $('vsend').hidden = $('pause').hidden = true; toMenu(); }
 function vsLost(t) { const v = VS; if (v.ph === 'wait') return vsFail(t); vsResult('対戦終了', t, false); vsEnd(); }
 
 // ---- 対戦の進行 ----
@@ -45,7 +47,7 @@ function vsMsg(d) {
   if (Array.isArray(d)) { if (d.length >= 19 && d.every(Number.isFinite)) vsState(d); return; }
   if (d.full) return vsFail('この部屋は、もう2人で対戦中です。');
   if (d.hi) { v.opPlane = clamp(d.plane | 0, 0, PLANES.length - 1); if (v.host && v.ph === 'wait') vsGo(); return; }
-  if (d.rdy) { v.opRdy = 1; $('vsEnd2').textContent = '相手がもう一度対戦したいそうです。'; if (v.host && v.rdy) vsGo(); return; }
+  if (d.rdy) { v.opRdy = 1; if (Number.isInteger(d.plane)) v.opPlane = clamp(d.plane, 0, PLANES.length - 1); $('vsEnd2').textContent = '相手がもう一度対戦したいそうです。'; if (v.host && v.rdy) vsGo(); return; }
   if (d.go && !v.host && Number.isInteger(d.stage) && STAGES[d.stage] && Array.isArray(d.at) && d.at.length === 4 && d.at.every(Number.isFinite)) { v.opPlane = clamp(d.plane | 0, 0, PLANES.length - 1); const [x, y, z, a] = d.at; vsStart(d.stage, [x - Math.sin(a) * 2800, y, z - Math.cos(a) * 2800, wrapA(a + Math.PI)], d.g); }
 }
 function vsGo() { const v = VS; v.game = (v.game || 0) + 1; world.set(vStage); const at = vsSpot(vStage); v.tx.send({ go: 1, stage: vStage, at, plane, g: v.game }); vsStart(vStage, at, v.game); }
@@ -74,7 +76,7 @@ function vsDown(why) {
   if (v.deaths >= VS_WIN) { v.res = 1; setTimeout(() => { if (VS === v && v.ph === 'play') vsResult(v.opD >= VS_WIN ? '引き分け' : '負け', '', true); }, 1500); } else say(`${v.opD} - ${v.deaths}`, `${why.replace(/ました$/, 'た')}。まもなく復活`, 2.6);
 }
 function vsBack() { const o = VS.op, k = o.raw ? o.pos : P.pos; let b = null, bs = 1e9; for (let i = 0; i < 40 && bs > 0; i++) { const a = R(6.28), x = k.x + Math.sin(a) * 2500, z = k.z + Math.cos(a) * 2500, al = Math.max(world.st.alt, Math.min(k.y, 1500)); let h = 0; for (let d = 0; d <= 2200; d += 140) h = Math.max(h, world.ground(x - Math.sin(a) * d, z - Math.cos(a) * d) + 150 - al); if (h < bs) { bs = h; b = [x, al + h, z, a]; } } state = 'play'; vsPlace(b); }
-function vsResult(a, b, again) { const v = VS; v.ph = 'end'; for (let i = 0; i < 3; i++) setTimeout(() => { if (VS === v) vsSend(); }, i * 200); setTimeout(() => { if (VS && VS !== v) return; if (v.ph !== 'end') return; state = 'menu'; stick = null; abHold = 0; if (v.op) { scene.remove(v.op.m); foes = foes.filter(f => f !== v.op); } for (const m of [...msls, ...pmsls]) scene.remove(m.m); msls = []; pmsls = []; P.pos.y = Math.max(P.pos.y, world.ground(P.pos.x, P.pos.z) + 200); $('bar').hidden = $('hpbox').hidden = $('bAb').hidden = $('pause').hidden = true; $('vsend').hidden = false; $('vsEnd0').textContent = a; $('vsEnd1').textContent = `${v.opD || 0} - ${v.deaths}`; $('vsEnd2').textContent = b || (v.opRdy ? '相手がもう一度対戦したいそうです。' : ''); $('bVsAgain').hidden = !again || !VS; $('bVsAgain').disabled = false; Music.play('menu'); }, again ? 1400 : 0); }
+function vsResult(a, b, again) { const v = VS; v.ph = 'end'; for (let i = 0; i < 3; i++) setTimeout(() => { if (VS === v) vsSend(); }, i * 200); setTimeout(() => { if (VS && VS !== v) return; if (v.ph !== 'end') return; state = 'menu'; stick = null; abHold = 0; if (v.op) { scene.remove(v.op.m); foes = foes.filter(f => f !== v.op); } for (const m of [...msls, ...pmsls]) scene.remove(m.m); msls = []; pmsls = []; P.pos.y = Math.max(P.pos.y, world.ground(P.pos.x, P.pos.z) + 200); $('bar').hidden = $('hpbox').hidden = $('bAb').hidden = $('pause').hidden = true; $('vsend').hidden = false; pickTo('vsPick2'); $('vsEnd0').textContent = a; $('vsEnd1').textContent = `${v.opD || 0} - ${v.deaths}`; $('vsEnd2').textContent = b || (v.opRdy ? '相手がもう一度対戦したいそうです。' : ''); $('bVsAgain').hidden = !again || !VS; $('bVsAgain').disabled = false; Music.play('menu'); }, again ? 1400 : 0); }
 function vsStep(dt) { // 毎コマ：送信、相手の位置の補間、当たりの集計、ミサイル
   const v = VS, o = v.op; v.got += dt; if (v.ph !== 'play' && v.ph !== 'end') return; v.tt -= dt; if (v.tt <= 0) { v.tt = .04; if (v.ph === 'play') vsSend(); else if (v.seq % 1 === 0) v.tt = .5, v.tx.send({ ka: 1 }); }
   if (v.got > 12) return vsLost('相手との通信が切れました'); if (v.ph !== 'play') return; P.st = 0; P.score = 0; v.safe -= dt; if (state === 'over' && !v.res && (v.back -= dt) <= 0) vsBack();
@@ -89,7 +91,7 @@ function vsStep(dt) { // 毎コマ：送信、相手の位置の補間、当た�
   if (v.lock > 1.3) { v.lock = 0; v.mcd = P.info.auto ? 9 : 14; v.M++; const m = mslBody(); m.scale.setScalar(1.1); scene.add(m); pmsls.push({ m, pos: P.pos.clone(), dir: f.clone(), spd: P.spd + 60, t: 0, tgt: o, vis: 1 }); Snd.hit(1500, .9, .5, 'bandpass', 400); pops.push({ hud: 1, t: 0, s: 'ミサイル発射', c: '#fff' }); }
 }
 $('bVs').onclick = vsOpen; $('bVsNew').onclick = vsHost; $('bVsStage').onclick = () => { vStage = (vStage + 1) % STAGES.length; store.set('vstage', vStage); vsLobby('idle'); }; $('vsForm').onsubmit = e => { e.preventDefault(); vsJoin($('vsNum').value.trim().replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248))); }; $('bVsBack').onclick = $('bVsQuit').onclick = vsQuit;
-$('bVsAgain').onclick = () => { const v = VS; if (!v) return; v.rdy = 1; $('bVsAgain').disabled = true; $('vsEnd2').textContent = '相手の返事を待っています。'; v.tx.send({ rdy: 1 }); if (v.host && v.opRdy) vsGo(); };
+$('bVsAgain').onclick = () => { const v = VS; if (!v) return; v.rdy = 1; $('bVsAgain').disabled = true; $('vsEnd2').textContent = '相手の返事を待っています。'; v.tx.send({ rdy: 1, plane }); if (v.host && v.opRdy) vsGo(); };
 $('bShare').onclick = async () => { const url = `${/github/.test(location.hostname) ? location.origin + location.pathname : NET_HOME}?room=${VS.code}`, text = `蒼天ドッグファイトで対戦しよう。合言葉は ${VS.code}`; try { if (navigator.share) await navigator.share({ title: '蒼天ドッグファイト', text, url }); else { await navigator.clipboard.writeText(`${text}\n${url}`); $('bShare').textContent = 'コピーしました'; setTimeout(() => $('bShare').textContent = '招待リンクを送る', 1800); } } catch (e) { if (e.name !== 'AbortError') $('vsB').textContent = `このリンクを送ってください： ${url}`; } };
 if (invited && NET_OK) { $('bVs').textContent = '招待された対戦に参加'; $('bVs').classList.add('go'); $('bStart').classList.remove('go'); $('how').textContent = `友達から対戦に招待されています（合言葉 ${invited}）。機体を選んで参加してください。`; }
 setInterval(() => { if (VS && document.hidden && VS.tx && VS.ph !== 'wait') VS.tx.send({ ka: 1 }); }, 1000);

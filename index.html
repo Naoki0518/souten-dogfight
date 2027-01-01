@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>蒼天ドッグファイト</title>
-<meta name="claude:search" content="スマホで遊ぶ3Dの戦闘機シューティングゲーム。F-2、F-15J、F-35A、零戦、震電から機体を選び、画面をなぞって飛び回り、自動連射の機銃で敵機を撃ち落とす。森、雨、霧、雪、台風など10面があり、戦車隊、空母、敵基地、編隊、ライバル機などのボスと戦う。短い間だけ加速できるアフターバーナーと、友達との1対1のネット対戦（専用ページへ移動）がある。Air combat, dogfight, flight shooter game.">
+<meta name="claude:search" content="スマホで遊ぶ3Dの戦闘機シューティングゲーム。F-2、零戦、F-22、F-14、Su-57、タイフーン、スピットファイアなど日本と世界の11機から選び、画面をなぞって飛び回り、自動連射の機銃で敵機を撃ち落とす。森、雨、霧、雪、台風など10面があり、戦車隊、空母、敵基地、編隊、ライバル機などのボスと戦う。難しさは4段階。短い間だけ加速できるアフターバーナーと、友達との1対1のネット対戦（専用ページへ移動）がある。Air combat, dogfight, flight shooter game.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
 :root{color-scheme:dark}
@@ -71,15 +71,16 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div><p id="how">なぞった方向へ曲がり、敵が前に来ると自動で撃ちます。右下のボタンで短い間だけ加速できます。山、地面、ビルにぶつかると撃墜です。イヤホンで敵の方向が聞こえます。</p>
 <div id="pick"><button id="pPrev" type="button" aria-label="前の機体">◀</button><div><strong id="pName"></strong><p id="pNote"></p><div id="pStat"></div></div><button id="pNext" type="button" aria-label="次の機体">▶</button></div>
 <div id="load"><i id="loadi"></i></div>
-<div class="row" id="startrow" hidden><button class="go" id="bStart" type="button">出撃する</button><button id="bVs" type="button">友達と対戦</button><button id="bFrom" type="button"></button><button id="bInv" type="button"></button><button id="bSnd" type="button"></button></div></div></section>
+<div class="row" id="startrow" hidden><button class="go" id="bStart" type="button">出撃する</button><button id="bVs" type="button">友達と対戦</button><button id="bDiff" type="button"></button><button id="bFrom" type="button"></button><button id="bInv" type="button"></button><button id="bSnd" type="button"></button></div></div></section>
 <section class="panel" id="pause" hidden><h1 id="pauset">一時停止中</h1><div class="row"><button class="go" id="bResume" type="button">戻る</button><button id="bQuit" type="button">やめる</button></div></section>
 <section class="panel" id="end" hidden><p id="endt">撃墜されました</p><div id="final" class="num">0</div><p id="endi"></p><div class="row"><button class="go" id="bRetry" type="button">もう一度出撃する</button><button id="bHome" type="button">機体を選び直す</button></div></section>
 <section class="panel" id="vs" hidden><h1 id="vsA">友達と対戦</h1><p id="vsB" role="status"></p>
+<div id="vsPick"></div>
 <div id="vsNew"><div class="row"><button class="go" id="bVsNew" type="button">部屋を作る</button><button id="bVsStage" type="button"></button></div></div>
 <form id="vsForm"><div id="vsIn"><label for="vsNum">友達の部屋に入る</label><div class="row"><input id="vsNum" class="num" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="合言葉"><button type="submit">参加する</button></div></div></form>
 <div id="vsWait" hidden><div id="vsCode" class="num"></div><div class="row"><button class="go" id="bShare" type="button">招待リンクを送る</button></div></div>
 <div class="row"><button id="bVsBack" type="button">戻る</button></div></section>
-<section class="panel" id="vsend" hidden><h1 id="vsEnd0"></h1><div id="vsEnd1" class="num"></div><p id="vsEnd2" role="status"></p><div class="row"><button class="go" id="bVsAgain" type="button">もう一度対戦する</button><button id="bVsQuit" type="button">やめる</button></div></section>
+<section class="panel" id="vsend" hidden><h1 id="vsEnd0"></h1><div id="vsEnd1" class="num"></div><p id="vsEnd2" role="status"></p><div id="vsPick2"></div><div class="row"><button class="go" id="bVsAgain" type="button">もう一度対戦する</button><button id="bVsQuit" type="button">やめる</button></div></section>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="world.js?v=4"></script><script src="craft.js?v=4"></script><script src="fx.js?v=4"></script><script src="boss.js?v=4"></script><script src="music.js?v=4"></script><script src="audio.js?v=4"></script><script src="battle.js?v=4"></script><script src="game.js?v=4"></script><script src="net.js?v=4"></script>
+<script src="world.js?v=5"></script><script src="craft.js?v=5"></script><script src="fx.js?v=5"></script><script src="boss.js?v=5"></script><script src="music.js?v=5"></script><script src="audio.js?v=5"></script><script src="battle.js?v=5"></script><script src="game.js?v=5"></script><script src="net.js?v=5"></script>
 </body></html>

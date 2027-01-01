@@ -1,5 +1,5 @@
 // ボス戦・ミサイル・対空砲火・レーザー。攻撃の量は面が進むほど増える
-const lv = () => VS ? 3 : stage + P.loop * 10; // 0（第1面）から始まる強さ
+const lv = () => { const L = stage + P.loop * 10; return VS ? 3 : diff ? L + (DIFF[diff].lv || 0) : Math.floor(L * .7); }; // 0（第1面）から始まる強さ
 let boss = null, slow = 0, alarm = 0, msls = [], pmsls = [], flaks = [], beams = [], fuse = 0;
 const beamG = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true).rotateX(-Math.PI / 2).translate(0, 0, .5);
 function beamMesh(c) { const m = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ color: new THREE.Color(...c), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.renderOrder = 12; scene.add(m); return m; }
@@ -18,7 +18,7 @@ function startAlarm() { alarm = 3.4; Music.play(null); Snd.siren(); $('msg').sty
 function site(kind) { // 地上のボスを置く、平らな場所（海なら広い水面）を探す
   let bst = null, bs = 1e9; for (let i = 0; i < 160; i++) { const a = P.yaw + R(1.1, -1.1) * (1 + i / 80), d = R(2700, 1700) + i * 8, x = P.pos.x - Math.sin(a) * d, z = P.pos.z - Math.cos(a) * d; let lo = 1e9, hi = -1e9; const r = kind === 'sea' ? 330 : kind === 'base' ? 260 : 200; for (let u = -2; u <= 2; u++) for (let w = -2; w <= 2; w++) { const h = world.land(x + u * r / 2, z + w * r / 2); lo = Math.min(lo, h); hi = Math.max(hi, h); } const s = (kind === 'sea' ? Math.max(0, hi + 14) * 8 : hi - lo + (lo < 5 ? 500 : 0)) + d * .01; if (s < bs) { bs = s; bst = [x, z]; } } return new V3(bst[0], 0, bst[1]); }
 function spawnBoss(type = STAGES[stage].boss) {
-  dropBoss(); $('warn').hidden = true; alarm = 0; const d = BOSSES[type], L = lv(), hpk = 1 + P.loop * .3; const part = (m, hp, r, o) => Object.assign({ m, hp: Math.round(hp * hpk), max: Math.round(hp * hpk), r, boss: 1, pos: new V3(), vel: new V3(), hit: 0, heavy: 1 }, o);
+  dropBoss(); $('warn').hidden = true; alarm = 0; const d = BOSSES[type], L = lv(), hpk = (1 + P.loop * .3) * (.5 + DF().hp * .5); const part = (m, hp, r, o) => Object.assign({ m, hp: Math.round(hp * hpk), max: Math.round(hp * hpk), r, boss: 1, pos: new V3(), vel: new V3(), hit: 0, heavy: 1 }, o);
   const b = boss = { type, d, objs: [], parts: [], core: null, t: 0, at: 4, n: 0, q: [], dying: 0, scar: [], hd: P.yaw + .5, el: 260, dist: 2400, want: d.want || 600, yaw: P.yaw, roll: 0, pos: P.pos.clone().add(new V3(0, 900, 0)), rel: new V3(), mode: d.ground ? 'ground' : type === 'squad' ? 'squad' : type === 'rival' ? 'rival' : 'air', limit: d.limit || 0, vel: new V3(), snd: 2.4 };
   const reg = o => { scene.add(o); b.objs.push(o); return o; };
   if (b.mode === 'air') { const B = makeBossBody(type); b.m = reg(B.g); b.parts = B.parts.map(m => part(m, 18 + L * 4, d.S * 3, { glow: 1 })); b.core = part(B.core, 60 + L * 14, d.S * 4, { glow: 1, core: 1 }); b.core.m.visible = false; }
