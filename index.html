@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>蒼天ドッグファイト</title>
-<meta name="claude:search" content="スマホで遊ぶ3Dの戦闘機シューティングゲーム。F-2、零戦、F-22、F-14、Su-57、タイフーン、スピットファイアなど日本と世界の11機から選び、画面をなぞって飛び回り、自動連射の機銃で敵機を撃ち落とす。森、雨、霧、雪、台風など10面があり、戦車隊、空母、敵基地、編隊、ライバル機などのボスと戦う。難しさは4段階。短い間だけ加速できるアフターバーナーと、友達との1対1のネット対戦（専用ページへ移動）がある。Air combat, dogfight, flight shooter game.">
+<meta name="claude:search" content="スマホで遊ぶ3Dの戦闘機シューティングゲーム。F-2、零戦、F-22、F-14、Su-57、タイフーン、スピットファイアなど日本と世界の11機から選び、画面をなぞって飛び回り、自動連射の機銃で敵機を撃ち落とす。森、雨、霧、雪、台風など10面があり、戦車隊、空母、敵基地、編隊、ライバル機などのボスと戦う。難しさは4段階。短い間だけ加速できるアフターバーナーがある。空のレースでは、姫路城と富士、万里の長城、ピラミッド、火星、土星の輪の5コースを5機で競走し、アイテムで逆転できる。友達との1対1の対戦と最大5人のレースは専用ページで遊べる。Air combat, dogfight, flight shooter, air race game.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
 <style>
 :root{color-scheme:dark}
@@ -46,6 +46,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #bAb{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:84px;width:88px;height:88px;border-radius:50%;padding:0;border:0;font-size:14px;line-height:1.25;white-space:pre-line;touch-action:none;text-shadow:0 1px 4px #000c;--g:1;background:radial-gradient(circle,#0b1e33cc 0 35px,#0000 36px),conic-gradient(#ffb13d calc(var(--g)*360deg),#ffffff30 0);-webkit-mask:radial-gradient(circle,#000 43px,#0000 44px);mask:radial-gradient(circle,#000 43px,#0000 44px)}
 #bAb.on{background:radial-gradient(circle,#c8481ae8 0 35px,#0000 36px),conic-gradient(#ffe08a calc(var(--g)*360deg),#ffffff30 0)}
 #bAb.lock{color:#ffffff80;background:radial-gradient(circle,#0b1e33cc 0 35px,#0000 36px),conic-gradient(#ff5a46 calc(var(--g)*360deg),#ffffff30 0)}
+#bIt{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:188px;width:88px;height:88px;border-radius:18px;padding:0;border:4px solid var(--c);background:#0b1e33cc;color:#ffffffa0;font:900 15px/1.25 "Zen Kaku Gothic New",sans-serif;white-space:pre-line;touch-action:none}#bIt.on{color:#0a1420;background:var(--c);box-shadow:0 0 0 4px #fff6}
+#rcSel{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:12px;align-items:stretch;max-width:440px}#rcSel button{padding:0}#rcSel strong{display:block;font-size:clamp(20px,6.6vw,28px);white-space:nowrap;font-weight:900;line-height:1.2}#rcSel small{font-size:14px;font-weight:700}#rcSel p{margin:2px 0 0;font-size:14px;line-height:1.45}#race{background:linear-gradient(180deg,#0a1c3099 0,#0a1c3022 24%,#0a1c30b0 44%,#0a1c30e6 70%)}#race:has(#rcVsBox:not([hidden])){background:#0a1c30c0}#race:has(#rcVsBox:not([hidden])) :is(#rcNote,#pNote,#rcBest){display:none}
+#rcName2,#rcNum{width:170px;height:46px;font:700 18px/1 'Zen Kaku Gothic New',sans-serif;color:#fff;background:#0b1e33d9;border:1px solid #ffffff80;border-radius:8px;padding:0 12px;user-select:text;-webkit-user-select:text}#rcNum{width:130px;font-size:24px}#rcName2::placeholder,#rcNum::placeholder{color:#ffffffa0;font-size:16px}#rcCode{font-size:54px;font-weight:800;line-height:1;letter-spacing:.06em;margin-top:8px;user-select:text;-webkit-user-select:text}#rcSeats{margin:8px 0 0;padding-left:1.5em;font-weight:700;line-height:1.5}#rcSeats .cpu{font-weight:500;opacity:.75}#rcVsBox .row{margin-top:10px}
+#rend{background:#0a1c30a8;justify-content:safe center}#rend h1{font-size:clamp(30px,8.5vw,56px)}#rendL{list-style:none;margin:14px 0 0;padding:0;max-width:460px}#rendL li{display:grid;grid-template-columns:46px minmax(0,1fr) auto 66px;gap:10px;align-items:baseline;padding:8px 10px;font-weight:700}#rendL li.me{background:#d3202e}#rendL b{font-size:22px;font-weight:800}#rendL i{font-style:normal;text-align:right;font-size:18px}#rendL small{opacity:.85;font-size:13px}
 #warn{position:fixed;left:0;right:0;top:30%;padding:16px 0;text-align:center;pointer-events:none;background:#b3101ce0;border-block:6px solid #ffd23c;animation:al .78s infinite}
 #warn b{display:block;font-size:clamp(40px,13vw,76px);line-height:1.1;font-weight:900}#warn span{display:block;font-size:20px;font-weight:900}#warn small{font-size:15px}
 @keyframes al{50%{opacity:.45}}
@@ -55,7 +59,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #final{font-size:clamp(68px,20vw,130px);font-weight:800;line-height:1}
 #load{height:6px;width:min(280px,70vw);background:#ffffff38;border-radius:3px;overflow:hidden;margin-top:18px}
 #load i{display:block;height:100%;width:4%;background:#fff;transition:width .2s}
-@media(max-height:480px){#vs .row{margin-top:8px}#vsIn{margin-top:10px}#vs h1,#vsend h1{font-size:28px}#vsCode,#vsEnd1{font-size:56px;margin-top:4px}#pick{max-width:520px;margin-top:6px}#pick p{text-wrap:balance;min-height:0;margin:0 0 3px;font-size:13px}#pick button{min-height:56px}#pick strong{font-size:20px}#menu h1 br{display:none}#menu h1{font-size:30px}#warn{top:26%;padding:4px 0;border-width:4px}#warn b{font-size:38px}#warn span{font-size:17px}#warn small{display:none}#msg b{font-size:30px}#bossbox{top:14px;width:36vw}.panel{padding-block:16px}.panel h1{font-size:40px}.panel p{font-size:14px;margin-top:4px}.go{min-height:48px}#hpbox{bottom:10px}#bAb{bottom:26px;right:28px}#msg{top:18%}}
+@media(max-height:480px){#race{background:#0a1c30a0}#race h1{display:none}#race>div:last-child{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px;align-items:start;margin:auto 0}#rcMain,#rcVsBox{grid-column:1/-1}#rcPick #pick{margin-top:0}#rcCode{font-size:34px}#rcSeats{display:flex;flex-wrap:wrap;gap:2px 30px;font-size:14px}#rend h1{font-size:30px}#rendL{margin-top:4px}#vs .row{margin-top:8px}#vsIn{margin-top:10px}#vs h1,#vsend h1{font-size:28px}#vsCode,#vsEnd1{font-size:56px;margin-top:4px}#pick{max-width:520px;margin-top:6px}#pick p{text-wrap:balance;min-height:0;margin:0 0 3px;font-size:13px}#pick button{min-height:56px}#pick strong{font-size:20px}#menu h1 br{display:none}#menu h1{font-size:30px}#warn{top:26%;padding:4px 0;border-width:4px}#warn b{font-size:38px}#warn span{font-size:17px}#warn small{display:none}#msg b{font-size:30px}#bossbox{top:14px;width:36vw}.panel{padding-block:16px}.panel h1{font-size:40px}.panel p{font-size:14px;margin-top:4px}.go{min-height:48px}#hpbox{bottom:10px}#bAb{bottom:26px;right:28px}#bIt{bottom:26px;right:132px}#rcSel strong{font-size:22px}#rendL li{padding:3px 10px}#msg{top:18%}}
 @media(prefers-reduced-motion:reduce){#white,#msg{transition:none}#warn{animation:none}}
 </style></head><body>
 <canvas id="gl"></canvas><canvas id="hud"></canvas>
@@ -63,6 +67,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="bar" hidden><div><div id="score" class="num">0</div><div id="sub" class="num"></div></div>
 <div id="btns"><button id="bView" type="button">視点</button><button id="bPause" type="button">停止</button></div></div>
 <div id="hpbox" hidden><p id="pow"></p><div><span>機体</span><span id="hpn" class="num">100</span></div><span id="hpt"><span id="hp"></span></span></div>
+<button id="bIt" class="num" type="button" hidden></button>
 <button id="bAb" type="button" hidden><span id="abn"></span></button>
 <div id="bossbox" hidden><span id="bossn"></span><span id="bosst"><span id="bossh"></span></span></div>
 <div id="warn" hidden><b>警報</b><span id="warnn"></span><small>大型の敵が接近中</small></div>
@@ -71,7 +76,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div><p id="how">なぞった方向へ曲がり、敵が前に来ると自動で撃ちます。右下のボタンで短い間だけ加速できます。山、地面、ビルにぶつかると撃墜です。イヤホンで敵の方向が聞こえます。</p>
 <div id="pick"><button id="pPrev" type="button" aria-label="前の機体">◀</button><div><strong id="pName"></strong><p id="pNote"></p><div id="pStat"></div></div><button id="pNext" type="button" aria-label="次の機体">▶</button></div>
 <div id="load"><i id="loadi"></i></div>
-<div class="row" id="startrow" hidden><button class="go" id="bStart" type="button">出撃する</button><button id="bVs" type="button">友達と対戦</button><button id="bDiff" type="button"></button><button id="bFrom" type="button"></button><button id="bInv" type="button"></button><button id="bSnd" type="button"></button></div></div></section>
+<div class="row" id="startrow" hidden><button class="go" id="bStart" type="button">出撃する</button><button id="bRace" class="go" type="button">レース</button><button id="bVs" type="button">友達と対戦</button><button id="bDiff" type="button"></button><button id="bFrom" type="button"></button><button id="bInv" type="button"></button><button id="bSnd" type="button"></button></div></div></section>
 <section class="panel" id="pause" hidden><h1 id="pauset">一時停止中</h1><div class="row"><button class="go" id="bResume" type="button">戻る</button><button id="bQuit" type="button">やめる</button></div></section>
 <section class="panel" id="end" hidden><p id="endt">撃墜されました</p><div id="final" class="num">0</div><p id="endi"></p><div class="row"><button class="go" id="bRetry" type="button">もう一度出撃する</button><button id="bHome" type="button">機体を選び直す</button></div></section>
 <section class="panel" id="vs" hidden><h1 id="vsA">友達と対戦</h1><p id="vsB" role="status"></p>
@@ -80,7 +85,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <form id="vsForm"><div id="vsIn"><label for="vsNum">友達の部屋に入る</label><div class="row"><input id="vsNum" class="num" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="合言葉"><button type="submit">参加する</button></div></div></form>
 <div id="vsWait" hidden><div id="vsCode" class="num"></div><div class="row"><button class="go" id="bShare" type="button">招待リンクを送る</button></div></div>
 <div class="row"><button id="bVsBack" type="button">戻る</button></div></section>
+<section class="panel" id="race" hidden><div><h1>レース</h1></div>
+<div><div id="rcSel"><button id="rcPrev" type="button" aria-label="前のコース">◀</button><div><small id="rcNo"></small><strong id="rcName"></strong><p id="rcNote"></p><p id="rcBest" class="num"></p></div><button id="rcNext" type="button" aria-label="次のコース">▶</button></div>
+<div id="rcPick"></div><div id="rcVsBox" hidden><p id="rcS" role="status"></p>
+<form id="rcJoin"><div class="row"><label for="rcName2">名前</label><input id="rcName2" autocomplete="nickname" maxlength="8" placeholder="8文字まで"></div><div class="row"><button class="go" id="bRnNew" type="button">部屋を作る</button></div><div class="row"><input id="rcNum" class="num" aria-label="合言葉" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="合言葉"><button id="bRnJoin" type="submit">参加する</button></div></form>
+<div id="rcRoom" hidden><div id="rcCode" class="num"></div><ol id="rcSeats"></ol><div class="row"><button class="go" id="bRnGo" type="button">スタート</button><button id="bRnShare" type="button">招待リンクを送る</button></div></div>
+<div class="row"><button id="bRnBack" type="button">戻る</button></div></div>
+<div class="row" id="rcMain"><button class="go" id="bRcSolo" type="button">1人で走る</button><button id="bRcVs" type="button">友達と走る</button><button id="bRcDiff" type="button"></button><button id="bRcBack" type="button">戻る</button></div></div></section>
+<section class="panel" id="rend" hidden><h1 id="rend0"></h1><p id="rendB"></p><ol id="rendL" class="num"></ol><p id="rendW" role="status"></p><div class="row"><button class="go" id="bRcAgain" type="button">もう一度走る</button><button id="bRcNext" type="button">次のコースへ</button><button id="bRcHome" type="button">やめる</button></div></section>
 <section class="panel" id="vsend" hidden><h1 id="vsEnd0"></h1><div id="vsEnd1" class="num"></div><p id="vsEnd2" role="status"></p><div id="vsPick2"></div><div class="row"><button class="go" id="bVsAgain" type="button">もう一度対戦する</button><button id="bVsQuit" type="button">やめる</button></div></section>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
-<script src="world.js?v=5"></script><script src="craft.js?v=5"></script><script src="fx.js?v=5"></script><script src="boss.js?v=5"></script><script src="music.js?v=5"></script><script src="audio.js?v=5"></script><script src="battle.js?v=5"></script><script src="game.js?v=5"></script><script src="net.js?v=5"></script>
+<script src="world.js?v=6"></script><script src="land.js?v=6"></script><script src="craft.js?v=6"></script><script src="fx.js?v=6"></script><script src="boss.js?v=6"></script><script src="music.js?v=6"></script><script src="audio.js?v=6"></script><script src="battle.js?v=6"></script><script src="game.js?v=6"></script><script src="net.js?v=6"></script><script src="race.js?v=6"></script>
 </body></html>

@@ -43,6 +43,7 @@ const HN = 512, MESHN = 256, CH = 4; // 高さの解像度、地形メッシュ�
 const torus = d => d - Math.round(d); // 0〜1 で繰り返す座標での差
 
 function heightAt(st, N, x, y) { // x, y は 0〜1
+  if (st.ext) return extHeight(st, N, x, y);
   if (st.kind === 'sea') {
     let h = (N.fbm(x, y, 3, 7) - 0.07) * 1150; if (h > 0) h = h * (0.35 + 0.0021 * h); 
     const d = Math.hypot(torus(x - 0.5), torus(y - 0.2)) * 12000, m = 1 - sstep(1500, 2500, d + 500 * N.fbm(x, y, 8, 3));
@@ -162,13 +163,13 @@ function buildingMat() {
 }
 
 // 木：自機のまわりだけに描き、高さは地形の画像から読む
-function makeTrees() {
-  const g = new THREE.InstancedBufferGeometry(), p = [], ix = [], n = 7; for (const [r, y0, y1] of [[1, .1, .5], [.8, .3, .72], [.55, .54, 1]]) { const o = p.length / 3; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + y0; const rr = r * (i % 2 ? .78 : 1.08); p.push(Math.cos(a) * rr, y0 - (i % 2 ? 0 : .035), Math.sin(a) * rr); } p.push(0, y1, 0); for (let i = 0; i < n; i++) ix.push(o + i, o + n, o + (i + 1) % n); }
+function makeTrees(round) {
+  const g = new THREE.InstancedBufferGeometry(), p = [], ix = [], n = 7; if (round) { const b = new THREE.IcosahedronGeometry(1, 1).attributes.position; for (const [x, y, z, r] of [[0, .62, 0, 1.25], [.85, .5, .35, .8], [-.7, .46, -.55, .85], [-.2, .5, .9, .75]]) for (let i = 0; i < b.count; i++) { ix.push(p.length / 3); p.push(x + b.getX(i) * r * (1 + .12 * Math.sin(i * 7)), y + b.getY(i) * r * .3, z + b.getZ(i) * r); } } else for (const [r, y0, y1] of [[1, .1, .5], [.8, .3, .72], [.55, .54, 1]]) { const o = p.length / 3; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + y0; const rr = r * (i % 2 ? .78 : 1.08); p.push(Math.cos(a) * rr, y0 - (i % 2 ? 0 : .035), Math.sin(a) * rr); } p.push(0, y1, 0); for (let i = 0; i < n; i++) ix.push(o + i, o + n, o + (i + 1) % n); }
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); const N = 11000, a = []; for (let i = 0; i < N; i++) a.push(rnd(), rnd(), rnd()); g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(a), 3)); g.instanceCount = N;
-  const m = mat({ uHT: { value: null }, uD: { value: 1 }, uCol: { value: C(0) }, uTop: { value: 9999 }, uClr: { value: new V3(0, 0, 0) } }, `attribute vec3 iP; uniform sampler2D uHT,uH,uN; uniform float uTile,uD,uTop; uniform vec3 uClr; varying vec3 vW,vN; varying float vS,vY;
+  const m = mat({ uHT: { value: null }, uD: { value: 1 }, uCol: { value: C(0) }, uTop: { value: 9999 }, uSz: { value: round ? .62 : 1 }, uClr: { value: new V3(0, 0, 0) } }, `attribute vec3 iP; uniform sampler2D uHT,uH,uN; uniform float uTile,uD,uTop,uSz; uniform vec3 uClr; varying vec3 vW,vN; varying float vS,vY;
     void main(){ float B=2800.; vec2 r=mod(iP.xy*B-cameraPosition.xz+B*.5,B)-B*.5; vec2 w=r+cameraPosition.xz, q=w/uTile; float h=texture2D(uHT,q).r; vec2 sl=(texture2D(uH,q).rg-.5)*4.; float d=texture2D(uN,q*7.).r;
-      float ok=step(uClr.z,length(w-uClr.xy))*step(9.,h)*step(h,uTop)*step(length(sl),.75)*step(1.-uD,d*.8+iP.z*.35+.1)*(1.-smoothstep(.42,.5,length(r)/B)); float s=(13.+iP.z*15.)*ok; vS=iP.z; vY=position.y; vN=normalize(vec3(position.x,.55,position.z)); vW=vec3(w.x,h-3.,w.y)+position*vec3(s*.36,s*1.5,s*.36); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); if(ok<.02) gl_Position=vec4(2.,2.,2.,1.); }`,
-    `varying vec3 vW,vN; varying float vS,vY; uniform vec3 uCol; void main(){ vec3 N=normalize(vN); vec3 V=normalize(cameraPosition-vW); vec3 c=uCol*(.6+.8*vS)*mix(vec3(1.),vec3(1.25,1.05,.7),step(.7,fract(vS*9.))*.7); float ao=.3+.9*vY; float back=pow(max(dot(-V,uSun),0.),3.)*.5; c*=ao; vec3 col=c*(uSunC*csh(vW)*(max(dot(N,uSun)*.75+.25,0.)+back)+uAmb*.85); gl_FragColor=vec4(fog(col,vW),1.);${OUT}}`, { side: THREE.DoubleSide });
+      float ok=step(uClr.z,length(w-uClr.xy))*step(9.,h)*step(h,uTop)*step(length(sl),.75)*step(1.-uD,d*.8+iP.z*.35+.1)*(1.-smoothstep(.42,.5,length(r)/B)); float s=(13.+iP.z*15.)*ok*uSz; vS=iP.z; vY=position.y; vN=normalize(vec3(position.x,.55,position.z)); vW=vec3(w.x,h-3.,w.y)+position*vec3(s*.36,s*1.5,s*.36); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); if(ok<.02) gl_Position=vec4(2.,2.,2.,1.); }`,
+    `varying vec3 vW,vN; varying float vS,vY; uniform vec3 uCol; void main(){ vec3 N=normalize(vN); vec3 V=normalize(cameraPosition-vW); vec3 c=uCol*(.6+.8*vS)*mix(vec3(1.),vec3(1.25,1.05,.7),step(.7,fract(vS*9.))*.7); float ao=.3+.9*vY; c*=.55+.95*texture2D(uN,vec2(vW.x+vW.y*.7,vW.z-vW.y*.5)*.045).g; float back=pow(max(dot(-V,uSun),0.),3.)*.5; c*=ao; vec3 col=c*(uSunC*csh(vW)*(max(dot(N,uSun)*.75+.25,0.)+back)+uAmb*.85); gl_FragColor=vec4(fog(col,vW),1.);${OUT}}`, { side: THREE.DoubleSide });
   const t = new THREE.Mesh(g, m); t.frustumCulled = false; t.visible = false; return t;
 }
 // 雨と雪：カメラのまわりの箱の中をくり返し降らせる
@@ -202,7 +203,7 @@ function makeClouds(puff) {
 class World {
   constructor(scene, renderer) {
     this.scene = scene; this.renderer = renderer; G.uN.value = makeNoiseTex(); this.puff = puffTex();
-    this.sky = makeSky(); this.water = makeWater(); this.gm = groundMat(); this.bm = buildingMat(); this.clouds = makeClouds(this.puff); this.trees = makeTrees(); this.rain = makeRain(); this.snow = makeSnow(); this.fall = new V3(); this.flash = 0; this.ft = 3; scene.add(this.sky, this.water, this.clouds, this.trees, this.rain, this.snow);
+    this.sky = makeSky(); this.water = makeWater(); this.gm = groundMat(); this.bm = buildingMat(); this.clouds = makeClouds(this.puff); this.trees = makeTrees(); this.trees2 = makeTrees(1); scene.add(this.trees2); this.rain = makeRain(); this.snow = makeSnow(); this.planet = makePlanet(); scene.add(this.planet); this.fall = new V3(); this.flash = 0; this.ft = 3; scene.add(this.sky, this.water, this.clouds, this.trees, this.rain, this.snow);
     this.sunL = new THREE.DirectionalLight(0xffffff, 1); this.hemi = new THREE.HemisphereLight(0xffffff, 0x333333, 1); scene.add(this.sunL, this.sunL.target, this.hemi); { const s = this.sunL; s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -.0012; s.shadow.normalBias = .03; const c = s.shadow.camera; c.left = c.bottom = -9.5; c.right = c.top = 9.5; c.near = 1; c.far = 60; }
     this.chunks = []; for (let i = 0; i < 81; i++) { const m = new THREE.Mesh(new THREE.BufferGeometry(), this.gm); m.visible = false; m.matrixAutoUpdate = true; scene.add(m); this.chunks.push(m); }
     this.data = []; this.pm = new THREE.PMREMGenerator(renderer); this.envs = [];
@@ -211,9 +212,9 @@ class World {
   }
   // 舞台 k の地形と街を作る。重いので少しずつ進められる形にしてある
   prep(k, ms) { if (this.data[k]) return true; if (!this.job || this.job.k !== k) this.job = { k, g: this.build(k) }; const t = performance.now(); do { if (this.job.g.next().done) { this.job = null; return true; } } while (performance.now() - t < ms); return false; }
-  drop(k) { const D = this.data[k]; if (!D) return; D.geos.forEach(a => a.forEach(g => g.dispose())); D.tex.dispose(); D.ht.dispose(); if (D.bg) D.bg.dispose(); this.data[k] = null; }
+  drop(k) { const D = this.data[k]; if (!D) return; D.geos.forEach(a => a.forEach(g => g.dispose())); D.tex.dispose(); D.ht.dispose(); if (D.bg) D.bg.dispose(); D.ext.objs.forEach(o => o.g.dispose()); this.data[k] = null; }
   *build(k) {
-    const st = STAGES[k], N = makeNoise(st.seed), H = new Float32Array(HN * HN), d = new Uint8Array(HN * HN * 4), cell = st.tile / HN;
+    if (STAGES[k].ext) extPrep(STAGES[k]); const st = STAGES[k], N = makeNoise(st.seed), H = new Float32Array(HN * HN), d = new Uint8Array(HN * HN * 4), cell = st.tile / HN;
     for (let j = 0; j < HN; j++) { for (let i = 0; i < HN; i++) H[j * HN + i] = heightAt(st, N, i / HN, j / HN); if (j % 3 === 2) yield; }
     const at = (i, j) => H[((j + HN) % HN) * HN + ((i + HN) % HN)];
     for (let j = 0; j < HN; j++) { if (j % 32 === 0) yield; for (let i = 0; i < HN; i++) { const o = (j * HN + i) * 4; d[o] = clamp(127.5 + (at(i + 1, j) - at(i - 1, j)) / (2 * cell) * 63.75, 0, 255); d[o + 1] = clamp(127.5 + (at(i, j + 1) - at(i, j - 1)) / (2 * cell) * 63.75, 0, 255); d[o + 2] = 0; d[o + 3] = clamp(-at(i, j) / 45 * 255, 0, 255); } }
@@ -242,9 +243,10 @@ class World {
       bg = new THREE.InstancedBufferGeometry(); bg.index = this.box.index; bg.setAttribute('position', this.box.attributes.position); bg.setAttribute('normal', this.box.attributes.normal);
       bg.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(P), 3)); bg.setAttribute('iS', new THREE.InstancedBufferAttribute(new Float32Array(S), 3)); bg.setAttribute('iR', new THREE.InstancedBufferAttribute(new Float32Array(R), 1)); bg.instanceCount = R.length;
     }
-    yield; const hf = new Uint16Array(HN * HN); for (let i = 0; i < HN * HN; i++) hf[i] = THREE.DataUtils.toHalfFloat(H[i]);
+    const ext = st.ext ? yield* extBuild(st, H, top) : { objs: [], cols: new Map(), rocks: [] };
+    yield; const hf = new Uint16Array(HN * HN); for (let i = 0; i < HN * HN; i++) hf[i] = THREE.DataUtils.toHalfFloat(ext.mask && ext.mask.has(i) ? 0 : H[i]);
     const ht = new THREE.DataTexture(hf, HN, HN, THREE.RedFormat, THREE.HalfFloatType); ht.wrapS = ht.wrapT = THREE.RepeatWrapping; ht.magFilter = ht.minFilter = THREE.LinearFilter; ht.needsUpdate = true;
-    this.data[k] = { st, top, H, geos, tex: tex(d, HN), ht, bg, blds };
+    this.data[k] = { st, top, H, geos, tex: tex(d, HN), ht, bg, blds, ext };
   }
   set(k) {
     this.prep(k, 1e9); this.data.forEach((d, i) => { if (d && i !== k && i !== (k + 1) % STAGES.length) this.drop(i); });
@@ -252,10 +254,13 @@ class World {
     G.uSun.value.set(...st.sun).normalize(); G.uSunC.value.set(st.sunCol).multiplyScalar(st.sunI); G.uAmb.value.set(st.amb).multiplyScalar(st.ambI); G.uZen.value.set(st.zenith); G.uHor.value.set(st.horizon); G.uGlow.value.set(st.glow); G.uFog.value = st.fog; G.uCsh.value = st.cover > .8 || st.stars > .5 ? .12 : .62; G.uLow0.value = st.kind === 'city' ? .12 : st.kind === 'mountain' || st.kind === 'forest' ? .5 : .28; G.uTile.value = st.tile; G.uH.value = D.tex;
     u(this.sky.material, { uCl: st.cloud, uCd: st.cloudDark, uCov: st.cover, uStar: st.stars }); u(this.clouds.material, { uCl: st.cloud, uCd: st.cloudDark, uBase: st.cb || (st.kind === 'mountain' ? 1900 : 1350) });
     u(this.water.material, { uDeep: st.deep, uShal: st.shallow, uCity: st.kind === 'city' ? 1 : 0, uChop: st.chop || 1, uSea: st.kind === 'cloud' ? 1 : 0 });
-    this.trees.visible = !!st.tree; u(this.trees.material, { uHT: D.ht, uD: st.tree || 0, uCol: st.treeCol || '#000000', uTop: st.kind === 'mountain' ? 1000 : 9999 }); this.rain.visible = !!st.rain; this.rain.material.uniforms.uA.value = (st.rain || 0) * .5; this.snow.visible = !!st.snowf; this.flash = 0;
+    const tv = st.treeKind ? this.trees2 : this.trees; this.trees.visible = this.trees2.visible = false; tv.visible = !!st.tree; u(tv.material, { uHT: D.ht, uD: st.tree || 0, uCol: st.treeCol || '#000000', uTop: st.kind === 'mountain' ? 1000 : st.kind === 'japan' ? 700 : 9999 }); this.rain.visible = !!st.rain; this.rain.material.uniforms.uA.value = (st.rain || 0) * .5; this.snow.visible = !!st.snowf; this.flash = 0;
     u(this.gm, { uLow: st.low, uHigh: st.high, uRock: st.rock, uSand: st.sand, uSnow: st.snow, uLight: st.kind === 'city' ? st.lights : 0 });
     if (this.bmesh) this.scene.remove(this.bmesh); this.bmesh = null;
     if (D.bg) { this.bmesh = new THREE.Mesh(D.bg, this.bm); this.bmesh.frustumCulled = false; this.scene.add(this.bmesh); u(this.bm, { uLight: st.lights, uNight: st.stars }); }
+    if (this.objs) this.objs.forEach(o => this.scene.remove(o)); this.objs = D.ext.objs.map(o => { const m = new THREE.Mesh(o.g, archMat); m.userData = o; m.rotation.order = 'YXZ'; m.rotation.set(o.rx || 0, o.ry || 0, 0); m.position.set(o.x, o.y || 0, o.z); this.scene.add(m); return m; }); archMat.uniforms.uNt.value = st.stars > .5 || st.night ? 1 : 0;
+    if (this.rmesh) { this.scene.remove(this.rmesh); this.rmesh.geometry.dispose(); this.rmesh = null; } const rk = D.ext.rocks; if (rk.length) { if (!this.rg) { this.rg = rockGeo(); this.rmat = rockMat(); } const g = new THREE.InstancedBufferGeometry(); g.index = this.rg.index; g.setAttribute('position', this.rg.attributes.position); g.setAttribute('normal', this.rg.attributes.normal); g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array(rk.flatMap(q => q.slice(0, 4))), 4)); g.setAttribute('iR', new THREE.InstancedBufferAttribute(new Float32Array(rk.flatMap(q => q.slice(4))), 4)); g.instanceCount = rk.length; this.rmesh = new THREE.Mesh(g, this.rmat); this.rmesh.frustumCulled = false; u(this.rmat, { uCol: st.rock }); this.scene.add(this.rmesh); }
+    this.water.visible = st.kind !== 'space'; this.clouds.visible = st.kind !== 'space' && !st.noair; const pq = st.planet; this.planet.visible = !!pq; if (pq) { const m = this.planet.material.uniforms; m.uDir.value.set(...pq.dir).normalize(); m.uR.value = pq.r; m.uA.value.set(pq.a); m.uB.value.set(pq.b); m.uTy.value = pq.ty; m.uRing.value = pq.ring || 0; m.uTilt.value.set(...(pq.tilt || [0, 1, 0])).normalize(); }
     this.sunL.color.set(st.sunCol); this.sunL.intensity = st.sunI * 0.7; this.hemi.color.set(st.amb); this.hemi.groundColor.set(st.low); this.hemi.intensity = st.ambI * 0.5;
     this.scene.fog = new THREE.FogExp2(new THREE.Color(st.horizon), st.fog * 1.2); this.renderer.toneMappingExposure = st.exp;
     if (!this.envs[k]) { const sc = new THREE.Scene(), s = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), this.sky.material.clone()); Object.assign(s.material.uniforms, this.sky.material.uniforms); s.material.vertexShader = `varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`; s.frustumCulled = false; sc.add(s); this.envs[k] = this.pm.fromScene(sc, 0.01, 0.1, 200).texture; }
@@ -264,7 +269,10 @@ class World {
   // 実際の地面の高さと、ビルに当たったかどうか
   land(x, z) { const t = this.st.tile, H = this.D.H, a = (x / t - Math.floor(x / t)) * HN, b = (z / t - Math.floor(z / t)) * HN, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, g = (i, j) => H[(j % HN) * HN + (i % HN)]; return lerp(lerp(g(i, j), g(i + 1, j), u), lerp(g(i, j + 1), g(i + 1, j + 1), u), v); }
   building(p, r) { const n = Math.round(this.st.tile / 100), i = Math.round(p.x / 100), j = Math.round(p.z / 100), b = this.D.blds.get((((j % n) + n) % n) * n + (((i % n) + n) % n)); return !!b && Math.abs(p.x - i * 100) < b[0] + r && Math.abs(p.z - j * 100) < b[1] + r && p.y < b[2] + r * .5; }
-  hits(p, r = 3) { return this.st.kind !== 'cloud' && (p.y < Math.max(0, this.land(p.x, p.z)) + r * .8 || this.building(p, r)); }
+  // 名所の建物や小惑星に当たったか
+  solid(p, r) { const e = this.D.ext; if (e.cols.size) { const i = Math.floor(p.x / 200), j = Math.floor(p.z / 200), L = e.cols.get(((j % 60) + 60) % 60 * 60 + ((i % 60) + 60) % 60); if (L) for (const c of L) { if (p.y > c.y1 + r || p.y < c.y0 - r) continue; let x = p.x - c.x, z = p.z - c.z; x -= Math.round(x / 12000) * 12000; z -= Math.round(z / 12000) * 12000; const a = Math.abs(x * c.c - z * c.s), b = Math.abs(x * c.s + z * c.c), t = clamp((p.y - c.y0) / (c.y1 - c.y0), 0, 1); if (a < c.w * lerp(1, c.tx, t) + r && b < c.d * lerp(1, c.tz, t) + r) return true; } }
+    for (const q of e.rocks) { const y = p.y - q[1], R = q[3] * 1.05 + r; if (y > R || y < -R) continue; let x = p.x - q[0], z = p.z - q[2]; x -= Math.round(x / 12000) * 12000; z -= Math.round(z / 12000) * 12000; if (x * x + y * y + z * z < R * R) return true; } return false; }
+  hits(p, r = 3) { const k = this.st.kind; return k === 'space' ? this.solid(p, r) : k !== 'cloud' && (p.y < Math.max(0, this.land(p.x, p.z)) + r * .8 || this.building(p, r) || this.st.ext && this.solid(p, r)); }
   ground(x, z) { // 地面・ビルの高さ（自機と敵が避けるための値）
     const t = this.st.tile, H = this.D.top, a = (x / t - Math.floor(x / t)) * HN, b = (z / t - Math.floor(z / t)) * HN, i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, g = (i, j) => H[(j % HN) * HN + (i % HN)];
     return Math.max(0, lerp(lerp(g(i, j), g(i + 1, j), u), lerp(g(i, j + 1), g(i + 1, j + 1), u), v));
@@ -273,9 +281,10 @@ class World {
     const st = this.st, w = st.wind || 0; if (st.rain || st.snowf) { const f = this.fall.set(w * .9, st.rain ? -62 : -6, w * .3), o = (st.rain ? this.rain : this.snow).material.uniforms; o.uO.value.addScaledVector(f, dt); for (const c of 'xyz') o.uO.value[c] %= 6300; o.uV.value.copy(vel).multiplyScalar(st.rain ? .018 : .012).addScaledVector(f, st.rain ? -.03 : -.01); }
     if (st.flash) { this.ft -= dt; if (this.ft < 0) { this.ft = (2 + Math.random() * 9) / st.flash; this.flash = 1; if (this.onFlash) this.onFlash(); } this.flash = Math.max(0, this.flash - dt * 2.6); const k = this.flash * (Math.sin(this.flash * 40) > -.3 ? 1 : .2); G.uAmb.value.set(st.amb).multiplyScalar(st.ambI + k * 2.2); this.sky.material.uniforms.uCl.value.set(st.cloud).multiplyScalar(1 + k * 3); this.sky.material.uniforms.uCd.value.set(st.cloudDark).multiplyScalar(1 + k * 4); }
     G.uT.value += dt; this.water.position.set(cam.x, 0, cam.z); this.sunL.position.copy(cam).addScaledVector(G.uSun.value, 100); this.sunL.target.position.copy(cam); 
+    for (const o of this.objs) { const u = o.userData, T = st.tile; o.position.x = u.x + Math.round((cam.x - u.x) / T) * T; o.position.z = u.z + Math.round((cam.z - u.z) / T) * T; }
     const cs = this.st.tile / CH, cx = Math.floor(cam.x / cs), cz = Math.floor(cam.z / cs); let n = 0;
     for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) {
-      const m = this.chunks[n++], X = cx + i, Z = cz + j, d = Math.hypot((X + 0.5) * cs - cam.x, (Z + 0.5) * cs - cam.z); m.visible = d < 11500; if (!m.visible) continue;
+      const m = this.chunks[n++], X = cx + i, Z = cz + j, d = Math.hypot((X + 0.5) * cs - cam.x, (Z + 0.5) * cs - cam.z); m.visible = d < 11500 && st.kind !== 'space'; if (!m.visible) continue;
       m.position.set(X * cs, 0, Z * cs); m.geometry = this.D.geos[(((Z % CH) + CH) % CH) * CH + (((X % CH) + CH) % CH)][d < 3600 ? 0 : d < 6500 ? 1 : 2];
     }
   }

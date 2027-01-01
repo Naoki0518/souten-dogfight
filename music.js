@@ -18,6 +18,7 @@ const Music = (() => {
     march: { bpm: 144, key: 55, ch: [[0, 0], [0, 0], [-4, 1], [-5, 1], [0, 0], [1, 1], [-2, 0], [-5, 1]], hard: 1, now: 1, mel: [12, _, _, 12, 12, _, 15, _, 12, _, _, _, 11, _, _, _, 12, _, _, 12, 12, _, 17, _, 15, _, 14, _, 11, _, _, _] },
     ace: { bpm: 172, key: 64, ch: [[0, 0], [-4, 1], [-2, 1], [0, 0], [-7, 0], [-4, 1], [-5, 1], [-5, 1]], hard: 1, now: 1, mel: [12, _, 15, _, 19, _, _, 17, _, 15, _, 17, _, _, 14, _, 15, _, 12, _, 10, _, _, 12, _, _, 7, _, 11, _, 12, _] },
     last: { bpm: 176, key: 61, ch: [[0, 0], [1, 1], [-4, 1], [-5, 1], [0, 0], [3, 1], [1, 1], [-5, 1]], hard: 1, now: 1, mel: [24, _, _, 20, _, _, 19, _, 20, _, 19, _, 17, _, 16, _, 19, _, _, 13, _, _, 12, _, 16, _, 17, _, 19, _, 20, _] },
+    race: { bpm: 166, key: 60, ch: [[0, 1], [7, 1], [9, 0], [5, 1], [0, 1], [7, 1], [5, 1], [7, 1]], now: 1, mel: [12, _, _, 16, _, _, 19, _, 17, _, 16, _, 14, _, _, _, 16, _, _, 12, _, _, 14, _, 11, _, 12, _, 14, _, 16, _] },
   };
   let x, out, bus, del, nz, tr = null, want = null, next = 0, i = 0, timer;
   function init(ctx, dst, noise) { if (x) return; x = ctx; nz = noise; out = x.createGain(); out.gain.value = .5; out.connect(dst); del = x.createDelay(1); const fb = x.createGain(), w = x.createGain(); fb.gain.value = .32; w.gain.value = .3; del.delayTime.value = .33; del.connect(fb); fb.connect(del); del.connect(w); w.connect(out); bus = x.createGain(); bus.connect(out); timer = setInterval(tick, 40); }
