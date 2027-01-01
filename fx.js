@@ -1,6 +1,8 @@
 // 画面全体の仕上げ：明るい所のにじみ、太陽のまぶしさ、周辺を少し暗く。使えない端末ではそのまま描く
 class Fx {
   constructor(r) {
+    // 奥行きは24ビットで持つ（16ビットだと遠くがちらつき、ステンシル付きだと端末によって数倍重い）
+    const gl = r.getContext(), d24 = f => f === 33189 ? 33190 : f, m1 = gl.renderbufferStorageMultisample && gl.renderbufferStorageMultisample.bind(gl), m0 = gl.renderbufferStorage.bind(gl); if (m1) { gl.renderbufferStorageMultisample = (t, n, f, w, h) => m1(t, n, d24(f), w, h); gl.renderbufferStorage = (t, f, w, h) => m0(t, d24(f), w, h); } this.ms = 4;
     this.r = r; this.on = r.capabilities.isWebGL2 && !!(r.extensions.get('EXT_color_buffer_float') || r.extensions.get('EXT_color_buffer_half_float')); this.sun = { x: 0, y: 0, k: 0 }; this.hurt = 0;
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.q.frustumCulled = false; this.sc = new THREE.Scene(); this.sc.add(this.q);
     const vs = `varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }`, mk = (u, f, o) => new THREE.ShaderMaterial(Object.assign({ uniforms: u, vertexShader: vs, fragmentShader: 'precision highp float; varying vec2 v;' + f, depthTest: false, depthWrite: false, toneMapped: false }, o));
@@ -21,7 +23,7 @@ class Fx {
       vec2 z=v-.5; c*=1.-dot(z,z)*.42; c=aces(c); float lu=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(lu),c,1.1); c=mix(c,c*c*(3.-2.*c),.16); c=clamp(c+(vec3(-.006,.0,.012)*(1.-lu)+vec3(.012,.004,-.01)*lu),0.,1.); c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(.41666))-.055,step(.0031308,c)); 
       c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5)-.5)/255.; gl_FragColor=vec4(c,1.); }`);
   }
-  size() { if (!this.on) return; const s = this.r.getDrawingBufferSize(new THREE.Vector2()), o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }; this.free(); this.m = new THREE.WebGLRenderTarget(s.x, s.y, Object.assign({ samples: 4, stencilBuffer: true }, o)); this.b = []; for (let i = 0, w = s.x >> 2, h = s.y >> 2; i < 5; i++, w >>= 1, h >>= 1) this.b.push(new THREE.WebGLRenderTarget(Math.max(2, w), Math.max(2, h), Object.assign({ depthBuffer: false }, o))); }
+  size() { if (!this.on) return; const s = this.r.getDrawingBufferSize(new THREE.Vector2()), o = { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }; this.free(); this.m = new THREE.WebGLRenderTarget(s.x, s.y, Object.assign({ samples: this.ms }, o)); this.b = []; for (let i = 0, w = s.x >> 2, h = s.y >> 2; i < 5; i++, w >>= 1, h >>= 1) this.b.push(new THREE.WebGLRenderTarget(Math.max(2, w), Math.max(2, h), Object.assign({ depthBuffer: false }, o))); }
   free() { if (this.m) { this.m.dispose(); this.b.forEach(b => b.dispose()); this.m = null; } }
   pass(m, dst) { this.q.material = m; this.r.setRenderTarget(dst); this.r.render(this.sc, this.cam); }
   render(scene, cam, sunC, glare) {
